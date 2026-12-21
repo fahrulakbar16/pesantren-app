@@ -107,3 +107,50 @@ test('the database seeder creates sample pondok data', function () {
         ->and(Room::count())->toBe(9)
         ->and(AcademicYear::current())->not->toBeNull();
 });
+
+test('classrooms can be searched and filtered by level', function () {
+    Classroom::factory()->create(['name' => 'Wustho 1', 'level' => 'wustho']);
+    Classroom::factory()->create(['name' => 'Wustho 2', 'level' => 'wustho']);
+    Classroom::factory()->create(['name' => 'Ula 1', 'level' => 'ula']);
+
+    $this->get(route('classrooms.index', ['level' => 'wustho']))
+        ->assertInertia(fn (Assert $page) => $page->has('classrooms.data', 2));
+
+    $this->get(route('classrooms.index', ['q' => 'ula']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('classrooms.data', 1)
+            ->where('classrooms.data.0.name', 'Ula 1')
+            ->where('filters.q', 'ula')
+        );
+});
+
+test('rooms can be searched and filtered by gender', function () {
+    Room::factory()->create(['name' => 'Al-Fatih 1', 'building' => 'Asrama Putra']);
+    Room::factory()->female()->create(['name' => 'Khadijah 1', 'building' => 'Asrama Putri']);
+
+    $this->get(route('rooms.index', ['gender' => 'P']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('rooms.data', 1)
+            ->where('rooms.data.0.name', 'Khadijah 1')
+        );
+
+    $this->get(route('rooms.index', ['q' => 'putra']))
+        ->assertInertia(fn (Assert $page) => $page->has('rooms.data', 1));
+});
+
+test('classroom and room lists are paginated', function () {
+    Classroom::factory()->count(20)->create();
+    Room::factory()->count(20)->create();
+
+    $this->get(route('classrooms.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('classrooms.data', 15)
+            ->where('classrooms.total', 20)
+        );
+
+    $this->get(route('rooms.index', ['page' => 2]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('rooms.data', 5)
+            ->where('rooms.from', 16)
+        );
+});
