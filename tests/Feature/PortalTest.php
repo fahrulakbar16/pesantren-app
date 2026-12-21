@@ -87,6 +87,23 @@ test('wali sees only their own children', function () {
             ->where('children.0.id', $mine->id)
         );
 
-    $this->get(route('wali.student', $mine))->assertOk();
-    $this->get(route('wali.student', $other))->assertForbidden();
+    $this->get(route('wali.diniyah', ['santri' => $mine->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('wali/Diniyah')
+            ->where('student.id', $mine->id)
+            ->has('diniyah')
+        );
+    $this->get(route('wali.diniyah', ['santri' => $other->id]))->assertForbidden();
+});
+
+test('wali finance page is available', function () {
+    $user = User::factory()->guardian()->create();
+
+    $this->actingAs($user)->get(route('wali.finance'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('wali/Finance'));
+
+    $this->get(route('wali.diniyah'))
+        ->assertInertia(fn (Assert $page) => $page->where('student', null));
 });

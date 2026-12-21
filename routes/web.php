@@ -96,7 +96,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     */
     Route::middleware('role:wali')->prefix('wali')->name('wali.')->group(function () {
         Route::get('/', [PortalController::class, 'home'])->name('home');
-        Route::get('santri/{student}', [PortalController::class, 'student'])->name('student');
+        Route::get('diniyah', [PortalController::class, 'diniyah'])->name('diniyah');
+        Route::get('keuangan', [PortalController::class, 'finance'])->name('finance');
     });
 });
 

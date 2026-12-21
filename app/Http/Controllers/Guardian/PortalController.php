@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Guardian;
 use App\Enums\AttendanceStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
-use App\Models\Guardian;
 use App\Models\Recitation;
 use App\Models\Student;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,10 +17,7 @@ class PortalController extends Controller
     public function home(Request $request): Response
     {
         $guardian = $request->user()->guardian;
-
-        $children = $guardian
-            ? $guardian->students()->with(['classroom:id,name', 'room:id,name'])->orderBy('name')->get()
-            : collect();
+        $children = $this->children($request);
 
         return Inertia::render('wali/Home', [
             'guardianName' => $guardian->name ?? $request->user()->name,
@@ -29,12 +26,31 @@ class PortalController extends Controller
         ]);
     }
 
-    public function student(Request $request, Student $student): Response
+    /**
+     * Halaman diniyah: kelas, wali kelas, kehadiran ngaji, dan setoran
+     * satu anak (pilih lewat ?santri= bila anak lebih dari satu).
+     */
+    public function diniyah(Request $request): Response
     {
-        $guardian = $request->user()->guardian;
-        abort_unless($guardian instanceof Guardian && $student->guardian_id === $guardian->id, 403);
+        $children = $this->children($request);
 
-        $student->load(['classroom:id,name', 'room:id,name']);
+        $student = $request->filled('santri')
+            ? $children->firstWhere('id', $request->integer('santri'))
+            : $children->first();
+
+        abort_if($request->filled('santri') && ! $student, 403);
+
+        if (! $student) {
+            return Inertia::render('wali/Diniyah', [
+                'children' => [],
+                'student' => null,
+                'diniyah' => null,
+                'attendance' => [],
+                'recitations' => [],
+            ]);
+        }
+
+        $student->loadMissing('classroom.homeroomTeacher:id,name');
 
         $attendance = AttendanceRecord::query()
             ->with('session.circle:id,name')
@@ -45,8 +61,14 @@ class PortalController extends Controller
             ->limit(30)
             ->get();
 
-        return Inertia::render('wali/Student', [
+        return Inertia::render('wali/Diniyah', [
+            'children' => $children->map(fn (Student $s) => ['id' => $s->id, 'name' => $s->name])->values(),
             'student' => $this->summary($student),
+            'diniyah' => [
+                'classroom' => $student->classroom?->name,
+                'level' => $student->classroom?->level->label(),
+                'homeroomTeacher' => $student->classroom?->homeroomTeacher?->name,
+            ],
             'attendance' => $attendance->map(fn (AttendanceRecord $r) => [
                 'id' => $r->id,
                 'date' => $r->session->date->toDateString(),
@@ -69,6 +91,30 @@ class PortalController extends Controller
                     'notes' => $r->notes ?? [],
                 ]),
         ]);
+    }
+
+    /**
+     * Keuangan belum tersedia: modul keuangan pondok belum dibuat.
+     */
+    public function finance(Request $request): Response
+    {
+        return Inertia::render('wali/Finance', [
+            'children' => $this->children($request)->map(fn (Student $s) => ['id' => $s->id, 'name' => $s->name])->values(),
+        ]);
+    }
+
+    /**
+     * Anak-anak milik wali yang sedang login.
+     *
+     * @return Collection<int, Student>
+     */
+    private function children(Request $request): Collection
+    {
+        $guardian = $request->user()->guardian;
+
+        return $guardian
+            ? $guardian->students()->with(['classroom:id,name,level,homeroom_staff_id', 'room:id,name'])->orderBy('name')->get()
+            : new Collection;
     }
 
     /**

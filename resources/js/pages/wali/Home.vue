@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { ChevronRight, Info } from '@lucide/vue';
 import ChildCard from '@/components/ChildCard.vue';
 import PortalHeader from '@/components/PortalHeader.vue';
-import { student } from '@/routes/wali';
+import { diniyah } from '@/routes/wali';
 import type { ChildSummary } from '@/types';
 
 defineProps<{
@@ -48,7 +48,7 @@ defineProps<{
             >
                 <ChildCard :child="child" />
                 <Link
-                    :href="student(child.id)"
+                    :href="diniyah({ query: { santri: child.id } })"
                     class="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-sidebar-accent text-sm font-bold text-primary hover:bg-accent"
                 >
                     Lihat riwayat ngaji

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { House, LogOut, UserRound } from '@lucide/vue';
+import { GraduationCap, House, LogOut, UserRound, Wallet } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { Toaster } from '@/components/ui/sonner';
@@ -8,7 +8,7 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { logout } from '@/routes';
 import { edit as profile } from '@/routes/profile';
 import { home as ustadzHome } from '@/routes/ustadz';
-import { home as waliHome } from '@/routes/wali';
+import { diniyah, finance, home as waliHome } from '@/routes/wali';
 
 /**
  * Tata letak aplikasi ustadz & wali santri: ramah HP (navigasi bawah),
@@ -19,20 +19,40 @@ const { currentUrl } = useCurrentUrl();
 
 const isUstadz = computed(() => page.props.auth.role === 'ustadz');
 const home = computed(() => (isUstadz.value ? ustadzHome() : waliHome()));
-const onSettings = computed(() => currentUrl.value.startsWith('/settings'));
 
+const startsWith = (prefix: string) => currentUrl.value.startsWith(prefix);
+
+// Wali: Beranda, Keuangan, Diniyah, Profil. Ustadz: Beranda, Profil.
 const nav = computed(() => [
     {
         title: 'Beranda',
         href: home.value,
         icon: House,
-        active: !onSettings.value,
+        active: isUstadz.value
+            ? startsWith(home.value.url)
+            : currentUrl.value === home.value.url,
     },
+    ...(isUstadz.value
+        ? []
+        : [
+              {
+                  title: 'Keuangan',
+                  href: finance(),
+                  icon: Wallet,
+                  active: startsWith(finance.url()),
+              },
+              {
+                  title: 'Diniyah',
+                  href: diniyah(),
+                  icon: GraduationCap,
+                  active: startsWith(diniyah.url()),
+              },
+          ]),
     {
-        title: 'Akun',
+        title: 'Profil',
         href: profile(),
         icon: UserRound,
-        active: onSettings.value,
+        active: startsWith('/settings'),
     },
 ]);
 
@@ -122,15 +142,6 @@ function signOut() {
                     aria-hidden="true"
                 />
                 {{ item.title }}
-            </Link>
-            <Link
-                :href="logout()"
-                as="button"
-                class="flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground"
-                @click="signOut"
-            >
-                <LogOut class="size-[22px]" aria-hidden="true" />
-                Keluar
             </Link>
         </nav>
 
