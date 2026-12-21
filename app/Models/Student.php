@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
@@ -21,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $birth_place
  * @property Carbon|null $birth_date
  * @property string|null $address
+ * @property string|null $photo_path
+ * @property-read string|null $photo_url
  * @property int|null $guardian_id
  * @property int|null $classroom_id
  * @property int|null $room_id
@@ -50,6 +53,14 @@ class Student extends Model
             'birth_date' => 'date',
             'entry_date' => 'date',
         ];
+    }
+
+    /**
+     * URL foto santri, atau null jika belum ada foto.
+     */
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null;
     }
 
     /**

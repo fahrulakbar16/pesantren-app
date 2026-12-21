@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -51,6 +53,7 @@ class StudentController extends Controller
                 'id' => $s->id,
                 'nis' => $s->nis,
                 'name' => $s->name,
+                'photo_url' => $s->photo_url,
                 'gender' => $s->gender->value,
                 'classroom' => $s->classroom?->name,
                 'room' => $s->room?->name,
@@ -94,6 +97,7 @@ class StudentController extends Controller
         DB::transaction(function () use ($request) {
             $student = new Student($request->studentData());
             $student->guardian_id = $this->resolveGuardian($request->guardianData(), null)?->id;
+            $student->photo_path = $request->hasFile('photo') ? $this->storePhoto($request) : null;
             $student->save();
         });
 
@@ -116,6 +120,7 @@ class StudentController extends Controller
                 'birth_place' => $student->birth_place,
                 'birth_date' => $student->birth_date?->toDateString(),
                 'address' => $student->address,
+                'photo_url' => $student->photo_url,
                 'classroom_id' => $student->classroom_id,
                 'room_id' => $student->room_id,
                 'entry_date' => $student->entry_date?->toDateString(),
@@ -135,6 +140,7 @@ class StudentController extends Controller
         DB::transaction(function () use ($request, $student) {
             $student->fill($request->studentData());
             $student->guardian_id = $this->resolveGuardian($request->guardianData(), $student->guardian)?->id;
+            $this->syncPhoto($request, $student);
             $student->save();
         });
 
@@ -147,9 +153,42 @@ class StudentController extends Controller
     {
         $student->delete();
 
+        if ($student->photo_path) {
+            Storage::disk('public')->delete($student->photo_path);
+        }
+
         Inertia::flash('toast', ['type' => 'success', 'message' => "Santri {$student->name} dihapus."]);
 
         return back();
+    }
+
+    private function storePhoto(StudentRequest $request): string
+    {
+        $path = $request->file('photo')?->store('students', 'public');
+
+        if (! is_string($path)) {
+            throw ValidationException::withMessages(['photo' => 'Foto gagal disimpan. Silakan coba lagi.']);
+        }
+
+        return $path;
+    }
+
+    /**
+     * Ganti atau hapus foto; file lama dibuang dari penyimpanan.
+     */
+    private function syncPhoto(StudentRequest $request, Student $student): void
+    {
+        $old = $student->photo_path;
+
+        if ($request->hasFile('photo')) {
+            $student->photo_path = $this->storePhoto($request);
+        } elseif ($request->boolean('remove_photo')) {
+            $student->photo_path = null;
+        }
+
+        if ($old && $old !== $student->photo_path) {
+            DB::afterCommit(fn () => Storage::disk('public')->delete($old));
+        }
     }
 
     /**

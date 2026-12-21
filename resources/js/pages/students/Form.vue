@@ -6,6 +6,7 @@ import FormField from '@/components/FormField.vue';
 import FormSection from '@/components/FormSection.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import PhotoInput from '@/components/PhotoInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { inputClass, textareaClass } from '@/lib/fieldClass';
@@ -21,6 +22,7 @@ type StudentForm = {
     birth_place: string | null;
     birth_date: string | null;
     address: string | null;
+    photo_url: string | null;
     classroom_id: number | null;
     room_id: number | null;
     entry_date: string | null;
@@ -92,6 +94,13 @@ watch(gender, () => {
                 title="Biodata santri"
                 description="Identitas santri sesuai dokumen resmi."
             >
+                <div class="grid gap-2 sm:col-span-2">
+                    <span class="text-sm leading-none font-medium">Foto</span>
+                    <PhotoInput
+                        :current-url="s?.photo_url"
+                        :error="errors.photo"
+                    />
+                </div>
                 <FormField id="nis" label="NIS" :error="errors.nis">
                     <Input
                         id="nis"

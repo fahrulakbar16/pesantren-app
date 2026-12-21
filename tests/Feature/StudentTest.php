@@ -7,6 +7,8 @@ use App\Models\Guardian;
 use App\Models\Room;
 use App\Models\Student;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -148,4 +150,82 @@ test('a student can be deleted', function () {
     $this->delete(route('students.destroy', $student))->assertRedirect();
 
     expect(Student::count())->toBe(0);
+});
+
+test('a student can be created with a photo', function () {
+    Storage::fake('public');
+
+    $this->post(route('students.store'), studentPayload([
+        'photo' => UploadedFile::fake()->image('foto.jpg', 300, 400),
+    ]))->assertRedirect(route('students.index'));
+
+    $student = Student::firstOrFail();
+
+    expect($student->photo_path)->toStartWith('students/')
+        ->and($student->photo_url)->not->toBeNull();
+    Storage::disk('public')->assertExists($student->photo_path);
+});
+
+test('photo must be an image no larger than 2 MB', function () {
+    Storage::fake('public');
+
+    $this->post(route('students.store'), studentPayload([
+        'photo' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
+    ]))->assertSessionHasErrors('photo');
+
+    $this->post(route('students.store'), studentPayload([
+        'photo' => UploadedFile::fake()->image('besar.jpg')->size(3000),
+    ]))->assertSessionHasErrors('photo');
+});
+
+test('replacing a photo deletes the old file', function () {
+    Storage::fake('public');
+    $student = Student::factory()->male()->create([
+        'nis' => '2026.0001',
+        'photo_path' => UploadedFile::fake()->image('lama.jpg')->store('students', 'public'),
+    ]);
+    $old = $student->photo_path;
+
+    $this->put(route('students.update', $student), studentPayload([
+        'photo' => UploadedFile::fake()->image('baru.jpg'),
+    ]))->assertRedirect(route('students.index'));
+
+    $student->refresh();
+
+    expect($student->photo_path)->not->toBe($old);
+    Storage::disk('public')->assertMissing($old);
+    Storage::disk('public')->assertExists($student->photo_path);
+});
+
+test('a photo can be removed', function () {
+    Storage::fake('public');
+    $path = UploadedFile::fake()->image('foto.jpg')->store('students', 'public');
+    $student = Student::factory()->male()->create(['nis' => '2026.0001', 'photo_path' => $path]);
+
+    $this->put(route('students.update', $student), studentPayload(['remove_photo' => '1']))
+        ->assertRedirect(route('students.index'));
+
+    expect($student->refresh()->photo_path)->toBeNull();
+    Storage::disk('public')->assertMissing($path);
+});
+
+test('updating without a new photo keeps the existing one', function () {
+    Storage::fake('public');
+    $path = UploadedFile::fake()->image('foto.jpg')->store('students', 'public');
+    $student = Student::factory()->male()->create(['nis' => '2026.0001', 'photo_path' => $path]);
+
+    $this->put(route('students.update', $student), studentPayload(['remove_photo' => '0']));
+
+    expect($student->refresh()->photo_path)->toBe($path);
+    Storage::disk('public')->assertExists($path);
+});
+
+test('deleting a student deletes their photo', function () {
+    Storage::fake('public');
+    $path = UploadedFile::fake()->image('foto.jpg')->store('students', 'public');
+    $student = Student::factory()->create(['photo_path' => $path]);
+
+    $this->delete(route('students.destroy', $student));
+
+    Storage::disk('public')->assertMissing($path);
 });

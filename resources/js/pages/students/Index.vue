@@ -16,6 +16,7 @@ type StudentRow = {
     id: number;
     nis: string;
     name: string;
+    photo_url: string | null;
     gender: 'L' | 'P';
     classroom: string | null;
     room: string | null;
@@ -297,7 +298,14 @@ const summary = computed(() => {
                                 class="px-4 py-3 pl-5 text-left font-normal"
                             >
                                 <div class="flex items-center gap-3">
+                                    <img
+                                        v-if="s.photo_url"
+                                        :src="s.photo_url"
+                                        alt=""
+                                        class="size-9 flex-none rounded-full object-cover"
+                                    />
                                     <span
+                                        v-else
                                         class="flex size-9 flex-none items-center justify-center rounded-full text-[13px] font-bold"
                                         :class="
                                             s.status === 'aktif'

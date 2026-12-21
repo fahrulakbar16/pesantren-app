@@ -30,6 +30,8 @@ class StudentRequest extends FormRequest
             'birth_place' => ['nullable', 'string', 'max:100'],
             'birth_date' => ['nullable', 'date', 'before:today'],
             'address' => ['nullable', 'string', 'max:1000'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_photo' => ['nullable', 'boolean'],
             'classroom_id' => ['nullable', 'integer', 'exists:classrooms,id'],
             'room_id' => ['nullable', 'integer', 'exists:rooms,id', $this->roomMatchesGender()],
             'entry_date' => ['nullable', 'date'],
@@ -56,6 +58,7 @@ class StudentRequest extends FormRequest
             'birth_place' => 'tempat lahir',
             'birth_date' => 'tanggal lahir',
             'address' => 'alamat',
+            'photo' => 'foto',
             'classroom_id' => 'kelas',
             'room_id' => 'kamar',
             'entry_date' => 'tanggal masuk',
@@ -91,6 +94,7 @@ class StudentRequest extends FormRequest
     public function studentData(): array
     {
         return $this->safe()->except([
+            'photo', 'remove_photo',
             'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_occupation', 'guardian_address',
         ]);
     }
