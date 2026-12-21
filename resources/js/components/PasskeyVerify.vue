@@ -41,7 +41,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             <Button
                 type="button"
                 variant="outline"
-                class="w-full"
+                class="h-11 w-full rounded-[10px] font-semibold"
                 @click="verify"
                 :disabled="isLoading"
             >
@@ -64,7 +64,9 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
                 <Separator class="w-full" />
             </div>
             <div class="relative flex justify-center text-xs uppercase">
-                <span class="bg-background px-2 text-muted-foreground">
+                <span
+                    class="bg-card px-2 text-muted-foreground lg:bg-background"
+                >
                     {{ props.separator ?? 'Atau masuk dengan email' }}
                 </span>
             </div>
