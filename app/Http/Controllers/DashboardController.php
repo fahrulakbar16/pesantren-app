@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,8 +16,18 @@ class DashboardController extends Controller
      * Semua angka di bawah masih data contoh. Ganti dengan query ke
      * model (Santri, Tagihan, Absensi, dst.) setelah modulnya dibuat.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user->role === UserRole::Ustadz) {
+            return to_route('ustadz.home');
+        }
+
+        if ($user->role === UserRole::Guardian) {
+            return to_route('wali.home');
+        }
+
         return Inertia::render('Dashboard', [
             'isSampleData' => true,
             'academicYears' => ['2026/2027 · Ganjil', '2025/2026 · Genap'],

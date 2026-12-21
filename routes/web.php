@@ -1,63 +1,103 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Guardian\PortalController;
 use App\Http\Controllers\Master\AcademicYearController;
 use App\Http\Controllers\Master\ClassroomController;
 use App\Http\Controllers\Master\RoomController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StudentController;
+use App\Http\Controllers\StudyCircleController;
+use App\Http\Controllers\Ustadz\AttendanceController;
+use App\Http\Controllers\Ustadz\HomeController;
+use App\Http\Controllers\Ustadz\RecitationController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    // Mengarahkan tiap role ke halaman utamanya.
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-    Route::resource('santri', StudentController::class)
-        ->except('show')
-        ->parameters(['santri' => 'student'])
-        ->names('students');
+    /*
+    |--------------------------------------------------------------------------
+    | Panel admin (superadmin & admin)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:superadmin,admin')->group(function () {
+        Route::resource('santri', StudentController::class)
+            ->except('show')
+            ->parameters(['santri' => 'student'])
+            ->names('students');
 
-    Route::resource('pegawai', StaffController::class)
-        ->except('show')
-        ->parameters(['pegawai' => 'staff'])
-        ->names('staff');
+        Route::resource('pegawai', StaffController::class)
+            ->except('show')
+            ->parameters(['pegawai' => 'staff'])
+            ->names('staff');
 
-    Route::resource('kelas', ClassroomController::class)
-        ->only(['index', 'store', 'update', 'destroy'])
-        ->parameters(['kelas' => 'classroom'])
-        ->names('classrooms');
-
-    Route::resource('kamar', RoomController::class)
-        ->only(['index', 'store', 'update', 'destroy'])
-        ->parameters(['kamar' => 'room'])
-        ->names('rooms');
-
-    // Menu Pengaturan: tahun ajaran.
-    Route::prefix('pengaturan')->group(function () {
-        Route::resource('tahun-ajaran', AcademicYearController::class)
+        Route::resource('kelas', ClassroomController::class)
             ->only(['index', 'store', 'update', 'destroy'])
-            ->parameters(['tahun-ajaran' => 'academic_year'])
-            ->names('academic-years');
-        Route::post('tahun-ajaran/{academic_year}/aktifkan', [AcademicYearController::class, 'activate'])
-            ->name('academic-years.activate');
+            ->parameters(['kelas' => 'classroom'])
+            ->names('classrooms');
+
+        Route::resource('kamar', RoomController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['kamar' => 'room'])
+            ->names('rooms');
+
+        Route::resource('pengajian', StudyCircleController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['pengajian' => 'study_circle'])
+            ->names('study-circles');
+
+        // Menu Pengaturan: tahun ajaran.
+        Route::prefix('pengaturan')->group(function () {
+            Route::resource('tahun-ajaran', AcademicYearController::class)
+                ->only(['index', 'store', 'update', 'destroy'])
+                ->parameters(['tahun-ajaran' => 'academic_year'])
+                ->names('academic-years');
+            Route::post('tahun-ajaran/{academic_year}/aktifkan', [AcademicYearController::class, 'activate'])
+                ->name('academic-years.activate');
+        });
+
+        // Modul yang belum dibangun: sementara menampilkan halaman "segera hadir".
+        $modules = [
+            'psb' => 'Penerimaan Santri (PSB)',
+            'madin' => 'Madrasah Diniyah',
+            'setoran' => "Setoran Al-Qur'an",
+            'asrama' => 'Asrama & Perizinan',
+            'kedisiplinan' => 'Pelanggaran & Prestasi',
+            'keuangan' => 'Keuangan',
+            'laporan' => 'Laporan',
+        ];
+
+        foreach ($modules as $slug => $title) {
+            Route::inertia($slug, 'ComingSoon', ['title' => $title])->name("{$slug}.index");
+        }
     });
 
-    // Modul yang belum dibangun: sementara menampilkan halaman "segera hadir".
-    $modules = [
-        'psb' => 'Penerimaan Santri (PSB)',
-        'madin' => 'Madrasah Diniyah',
-        'pengajian' => 'Pengajian Kitab',
-        'setoran' => "Setoran Al-Qur'an",
-        'asrama' => 'Asrama & Perizinan',
-        'kedisiplinan' => 'Pelanggaran & Prestasi',
-        'keuangan' => 'Keuangan',
-        'laporan' => 'Laporan',
-    ];
+    /*
+    |--------------------------------------------------------------------------
+    | Aplikasi ustadz
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:ustadz')->prefix('ustadz')->name('ustadz.')->group(function () {
+        Route::get('/', HomeController::class)->name('home');
+        Route::get('absen/{study_circle}', [AttendanceController::class, 'edit'])->name('attendance.edit');
+        Route::put('absen/{study_circle}', [AttendanceController::class, 'update'])->name('attendance.update');
+        Route::get('setoran/{study_circle}', [RecitationController::class, 'create'])->name('recitations.create');
+        Route::post('setoran/{study_circle}', [RecitationController::class, 'store'])->name('recitations.store');
+    });
 
-    foreach ($modules as $slug => $title) {
-        Route::inertia($slug, 'ComingSoon', ['title' => $title])->name("{$slug}.index");
-    }
+    /*
+    |--------------------------------------------------------------------------
+    | Portal wali santri
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:wali')->prefix('wali')->name('wali.')->group(function () {
+        Route::get('/', [PortalController::class, 'home'])->name('home');
+        Route::get('santri/{student}', [PortalController::class, 'student'])->name('student');
+    });
 });
 
 require __DIR__.'/settings.php';

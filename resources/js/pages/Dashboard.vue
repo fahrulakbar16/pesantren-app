@@ -3,7 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Bell, Search } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { dashboard } from '@/routes';
-import { index as pengajian } from '@/routes/pengajian';
+import { index as pengajian } from '@/routes/study-circles';
 
 type Tone = 'warning' | 'danger' | 'success' | 'neutral';
 

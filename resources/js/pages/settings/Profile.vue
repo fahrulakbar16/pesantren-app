@@ -59,22 +59,35 @@ const user = computed(() => page.props.auth.user);
             </div>
 
             <div class="grid gap-2">
-                <Label for="email">Alamat email</Label>
+                <Label for="email">
+                    Alamat email
+                    <span
+                        v-if="!page.props.auth.isAdmin"
+                        class="text-xs font-normal text-muted-foreground"
+                        >(opsional)</span
+                    >
+                </Label>
                 <Input
                     id="email"
                     type="email"
                     class="block w-full"
                     :class="inputClass"
                     name="email"
-                    :default-value="user.email"
-                    required
-                    autocomplete="username"
+                    :default-value="user.email ?? ''"
+                    :required="page.props.auth.isAdmin"
+                    autocomplete="email"
                     placeholder="nama@contoh.com"
                 />
                 <InputError class="mt-2" :message="errors.email" />
             </div>
 
-            <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">
+            <div
+                v-if="
+                    page.props.mustVerifyEmail &&
+                    user.email &&
+                    !user.email_verified_at
+                "
+            >
                 <p class="-mt-4 text-sm text-muted-foreground">
                     Alamat email Anda belum diverifikasi.
                     <Link

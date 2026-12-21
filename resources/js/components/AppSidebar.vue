@@ -36,7 +36,7 @@ import { index as kedisiplinan } from '@/routes/kedisiplinan';
 import { index as keuangan } from '@/routes/keuangan';
 import { index as laporan } from '@/routes/laporan';
 import { index as madin } from '@/routes/madin';
-import { index as pengajian } from '@/routes/pengajian';
+import { index as pengajian } from '@/routes/study-circles';
 import { index as psb } from '@/routes/psb';
 import { index as kamar } from '@/routes/rooms';
 import { index as setoran } from '@/routes/setoran';

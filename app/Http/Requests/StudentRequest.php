@@ -10,10 +10,20 @@ use App\Models\Student;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Validator;
 
 class StudentRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('guardian_username'))) {
+            $this->merge(['guardian_username' => Str::lower(trim($this->input('guardian_username')))]);
+        }
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -42,6 +52,15 @@ class StudentRequest extends FormRequest
             'guardian_phone' => ['nullable', 'string', 'max:30'],
             'guardian_occupation' => ['nullable', 'string', 'max:100'],
             'guardian_address' => ['nullable', 'string', 'max:1000'],
+
+            'guardian_username' => [
+                'nullable', 'required_with:guardian_password', 'string', 'min:3', 'max:50', 'regex:/^[a-zA-Z0-9._-]+$/',
+                Rule::unique('users', 'username')->ignore($student?->guardian?->user_id),
+            ],
+            'guardian_password' => [
+                $student?->guardian?->user_id ? 'nullable' : 'required_with:guardian_username',
+                'nullable', 'string', Password::defaults(),
+            ],
         ];
     }
 
@@ -65,7 +84,28 @@ class StudentRequest extends FormRequest
             'guardian_name' => 'nama wali',
             'guardian_relationship' => 'hubungan wali',
             'guardian_phone' => 'nomor HP wali',
+            'guardian_username' => 'username wali',
+            'guardian_password' => 'password wali',
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'guardian_username.regex' => 'Username hanya boleh berisi huruf, angka, titik, strip, dan garis bawah.',
+            'guardian_password.required_with' => 'Password wajib diisi untuk membuat akun wali baru.',
+        ];
+    }
+
+    /**
+     * Wali yang punya akun login harus punya nama.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->sometimes('guardian_name', 'required', fn ($input) => filled($input->guardian_username));
     }
 
     /**
@@ -94,7 +134,7 @@ class StudentRequest extends FormRequest
     public function studentData(): array
     {
         return $this->safe()->except([
-            'photo', 'remove_photo',
+            'photo', 'remove_photo', 'guardian_username', 'guardian_password',
             'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_occupation', 'guardian_address',
         ]);
     }

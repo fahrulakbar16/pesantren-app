@@ -22,6 +22,8 @@ type StaffRow = {
     position: string | null;
     phone: string | null;
     is_active: boolean;
+    username: string | null;
+    accessLabel: string | null;
 };
 
 type Filters = { q: string; role: string; active: string };
@@ -168,9 +170,17 @@ const summary = computed(() => {
                                     p.name
                                 }}</span>
                                 <span
-                                    v-if="p.nip"
-                                    class="text-xs text-muted-foreground"
-                                    >NIP {{ p.nip }}</span
+                                    class="block text-xs text-muted-foreground"
+                                    >{{
+                                        [
+                                            p.nip ? `NIP ${p.nip}` : null,
+                                            p.username
+                                                ? `Akun: ${p.username} (${p.accessLabel})`
+                                                : 'Belum punya akun',
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')
+                                    }}</span
                                 >
                             </th>
                             <td class="px-4 py-3">{{ p.roleLabel }}</td>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { index as academicYears } from '@/routes/academic-years';
 import { edit as appearance } from '@/routes/appearance';
@@ -8,12 +9,17 @@ import { edit as security } from '@/routes/security';
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
 
-const tabs = [
-    { title: 'Tahun ajaran', href: academicYears() },
+const page = usePage();
+
+const tabs = computed(() => [
+    // Tahun ajaran hanya untuk admin.
+    ...(page.props.auth.isAdmin
+        ? [{ title: 'Tahun ajaran', href: academicYears() }]
+        : []),
     { title: 'Profil', href: profile() },
     { title: 'Keamanan', href: security() },
     { title: 'Tampilan', href: appearance() },
-];
+]);
 </script>
 
 <template>

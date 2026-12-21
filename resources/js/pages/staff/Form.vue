@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Form, Head, Link } from '@inertiajs/vue3';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import StaffController from '@/actions/App/Http/Controllers/StaffController';
 import FormField from '@/components/FormField.vue';
 import FormSection from '@/components/FormSection.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { inputClass, textareaClass } from '@/lib/fieldClass';
@@ -23,11 +24,20 @@ type StaffForm = {
     address: string | null;
     joined_on: string | null;
     is_active: boolean;
+    username: string | null;
+    access_role: string | null;
+    has_account: boolean;
+    is_superadmin: boolean;
 };
 
 const props = defineProps<{
     staff: StaffForm | null;
-    options: { genders: Option[]; roles: Option[] };
+    options: {
+        genders: Option[];
+        roles: Option[];
+        accessRoles: Option[];
+        canAssignAdmin: boolean;
+    };
 }>();
 
 defineOptions({
@@ -47,6 +57,12 @@ const action = computed(() =>
 const gender = ref<string>(p?.gender ?? 'L');
 const role = ref<string>(p?.role ?? 'ustadz');
 const isActive = ref<boolean>(p?.is_active ?? true);
+const accessRole = ref<string>(p?.access_role ?? 'ustadz');
+const page = usePage();
+// Akun superadmin hanya bisa diubah oleh superadmin.
+const lockedAccount = computed(
+    () => !!p?.is_superadmin && page.props.auth.role !== 'superadmin',
+);
 </script>
 
 <template>
@@ -193,6 +209,103 @@ const isActive = ref<boolean>(p?.is_active ?? true);
                         Masih aktif bertugas
                     </label>
                 </div>
+            </FormSection>
+
+            <FormSection
+                title="Akun login"
+                description="Ustadz memakai akun ini untuk absen ngaji dan mencatat setoran. Kosongkan username jika tidak perlu akun."
+            >
+                <p
+                    v-if="lockedAccount"
+                    class="rounded-xl bg-background p-4 text-sm sm:col-span-2"
+                >
+                    Akun ini milik superadmin (<strong>{{ p?.username }}</strong
+                    >) dan hanya bisa diubah oleh superadmin.
+                </p>
+                <template v-else>
+                    <FormField
+                        id="username"
+                        label="Username"
+                        optional
+                        :error="errors.username"
+                        :hint="
+                            p?.has_account
+                                ? 'Kosongkan untuk menghapus akun login.'
+                                : 'Huruf, angka, titik, strip, atau garis bawah.'
+                        "
+                    >
+                        <Input
+                            id="username"
+                            name="username"
+                            :default-value="p?.username ?? ''"
+                            autocomplete="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            :class="inputClass"
+                            :aria-invalid="!!errors.username"
+                        />
+                    </FormField>
+                    <FormField
+                        id="password"
+                        label="Password"
+                        :optional="p?.has_account"
+                        :error="errors.password"
+                        :hint="
+                            p?.has_account
+                                ? 'Kosongkan jika tidak ingin mengganti password.'
+                                : 'Wajib diisi bila username diisi.'
+                        "
+                    >
+                        <PasswordInput
+                            id="password"
+                            name="password"
+                            autocomplete="new-password"
+                            :class="inputClass"
+                            :aria-invalid="!!errors.password"
+                        />
+                    </FormField>
+                    <FormField
+                        id="access_role"
+                        label="Hak akses"
+                        :error="errors.access_role"
+                        :hint="
+                            p?.is_superadmin
+                                ? 'Superadmin tidak bisa diturunkan.'
+                                : options.canAssignAdmin
+                                  ? 'Admin bisa mengelola seluruh data pondok.'
+                                  : 'Hanya superadmin yang bisa memberi hak akses admin.'
+                        "
+                    >
+                        <input
+                            v-if="p?.is_superadmin"
+                            type="hidden"
+                            name="access_role"
+                            value="superadmin"
+                        />
+                        <NativeSelect
+                            v-if="p?.is_superadmin"
+                            id="access_role"
+                            disabled
+                            model-value="superadmin"
+                        >
+                            <option value="superadmin">Superadmin</option>
+                        </NativeSelect>
+                        <NativeSelect
+                            v-else
+                            id="access_role"
+                            v-model="accessRole"
+                            name="access_role"
+                        >
+                            <option
+                                v-for="o in options.accessRoles"
+                                :key="o.value"
+                                :value="o.value"
+                            >
+                                {{ o.label }}
+                            </option>
+                        </NativeSelect>
+                    </FormField>
+                </template>
             </FormSection>
 
             <div class="flex flex-wrap justify-end gap-3">

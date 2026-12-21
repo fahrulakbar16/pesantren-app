@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\SyncLoginAccount;
 use App\Enums\ClassLevel;
 use App\Enums\Gender;
 use App\Enums\StudentStatus;
+use App\Enums\UserRole;
 use App\Http\Requests\StudentRequest;
 use App\Models\Classroom;
 use App\Models\Guardian;
@@ -22,6 +24,8 @@ use Inertia\Response;
 
 class StudentController extends Controller
 {
+    public function __construct(private readonly SyncLoginAccount $accounts) {}
+
     public function index(Request $request): Response
     {
         $filters = [
@@ -96,7 +100,7 @@ class StudentController extends Controller
     {
         DB::transaction(function () use ($request) {
             $student = new Student($request->studentData());
-            $student->guardian_id = $this->resolveGuardian($request->guardianData(), null)?->id;
+            $student->guardian_id = $this->resolveGuardian($request, null)?->id;
             $student->photo_path = $request->hasFile('photo') ? $this->storePhoto($request) : null;
             $student->save();
         });
@@ -108,7 +112,7 @@ class StudentController extends Controller
 
     public function edit(Student $student): Response
     {
-        $student->load('guardian');
+        $student->load('guardian.user');
 
         return Inertia::render('students/Form', [
             'student' => [
@@ -130,6 +134,8 @@ class StudentController extends Controller
                 'guardian_phone' => $student->guardian?->phone,
                 'guardian_occupation' => $student->guardian?->occupation,
                 'guardian_address' => $student->guardian?->address,
+                'guardian_username' => $student->guardian?->user?->username,
+                'has_guardian_account' => (bool) $student->guardian?->user_id,
             ],
             'options' => $this->formOptions(),
         ]);
@@ -139,7 +145,7 @@ class StudentController extends Controller
     {
         DB::transaction(function () use ($request, $student) {
             $student->fill($request->studentData());
-            $student->guardian_id = $this->resolveGuardian($request->guardianData(), $student->guardian)?->id;
+            $student->guardian_id = $this->resolveGuardian($request, $student->guardian)?->id;
             $this->syncPhoto($request, $student);
             $student->save();
         });
@@ -193,12 +199,12 @@ class StudentController extends Controller
 
     /**
      * Wali dengan nomor HP yang sama dianggap orang yang sama
-     * (misalnya kakak-adik di pondok), jadi datanya dipakai bersama.
-     *
-     * @param  array<string, mixed>|null  $data
+     * (misalnya kakak-adik di pondok), jadi data dan akunnya dipakai bersama.
      */
-    private function resolveGuardian(?array $data, ?Guardian $current): ?Guardian
+    private function resolveGuardian(StudentRequest $request, ?Guardian $current): ?Guardian
     {
+        $data = $request->guardianData();
+
         if ($data === null) {
             return null;
         }
@@ -208,7 +214,18 @@ class StudentController extends Controller
             : null;
 
         $guardian ??= $current ?? new Guardian;
-        $guardian->fill($data)->save();
+        $guardian->fill($data);
+
+        $account = $this->accounts->handle(
+            $guardian->user,
+            $guardian->name,
+            $request->validated('guardian_username'),
+            $request->validated('guardian_password'),
+            UserRole::Guardian,
+        );
+
+        $guardian->user_id = $account?->id;
+        $guardian->save();
 
         return $guardian;
     }

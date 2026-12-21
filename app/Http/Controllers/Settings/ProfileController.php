@@ -32,7 +32,8 @@ class ProfileController extends Controller
     {
         $request->user()->fill($request->validated());
 
-        if ($request->user()->isDirty('email')) {
+        // Email baru perlu diverifikasi ulang; menghapus email tidak mengunci akun.
+        if ($request->user()->isDirty('email') && $request->user()->email !== null) {
             $request->user()->email_verified_at = null;
         }
 

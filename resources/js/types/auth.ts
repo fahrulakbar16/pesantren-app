@@ -1,7 +1,9 @@
 export type User = {
     id: number;
     name: string;
-    email: string;
+    username: string | null;
+    role: Role;
+    email: string | null;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
@@ -10,8 +12,12 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type Role = 'superadmin' | 'admin' | 'ustadz' | 'wali';
+
 export type Auth = {
     user: User;
+    role: Role | null;
+    isAdmin: boolean;
 };
 
 export type Passkey = {

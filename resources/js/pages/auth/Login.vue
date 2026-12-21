@@ -8,7 +8,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import PasskeyVerify from '@/components/PasskeyVerify.vue';
@@ -16,7 +15,7 @@ import PasskeyVerify from '@/components/PasskeyVerify.vue';
 defineOptions({
     layout: {
         title: 'Masuk ke akun Anda',
-        description: 'Masukkan email dan password untuk masuk',
+        description: 'Masukkan email atau username dan password Anda',
     },
 });
 
@@ -46,18 +45,20 @@ defineProps<{
     >
         <div class="grid gap-6">
             <div class="grid gap-2">
-                <Label for="email">Alamat email</Label>
+                <Label for="login">Email atau username</Label>
                 <Input
-                    id="email"
-                    type="email"
-                    name="email"
+                    id="login"
+                    type="text"
+                    name="login"
                     required
                     v-focus
                     :tabindex="1"
-                    autocomplete="email"
-                    placeholder="nama@contoh.com"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="nama@contoh.com atau username"
                 />
-                <InputError :message="errors.email" />
+                <InputError :message="errors.login" />
             </div>
 
             <div class="grid gap-2">
@@ -102,9 +103,8 @@ defineProps<{
             </Button>
         </div>
 
-        <div class="text-center text-sm text-muted-foreground">
-            Belum punya akun?
-            <TextLink :href="register()" :tabindex="5">Daftar</TextLink>
-        </div>
+        <p class="text-center text-sm text-muted-foreground">
+            Belum punya akun? Hubungi admin pondok.
+        </p>
     </Form>
 </template>

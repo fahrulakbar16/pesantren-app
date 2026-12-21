@@ -17,11 +17,12 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
+        User::factory()->superadmin()->create([
             'name' => 'Test User',
+            'username' => 'superadmin',
             'email' => 'test@example.com',
         ]);
 
-        $this->call(PondokSeeder::class);
+        $this->call([PondokSeeder::class, PengajianSeeder::class]);
     }
 }

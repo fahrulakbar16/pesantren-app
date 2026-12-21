@@ -39,8 +39,9 @@ trait ProfileValidationRules
      */
     protected function emailRules(?int $userId = null): array
     {
+        // Email opsional: akun ustadz & wali cukup memakai username.
         return [
-            'required',
+            'nullable',
             'string',
             'email',
             'max:255',

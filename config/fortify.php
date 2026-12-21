@@ -45,7 +45,8 @@ return [
     |
     */
 
-    'username' => 'email',
+    // Kolom form login; isinya boleh email atau username (lihat FortifyServiceProvider).
+    'username' => 'login',
 
     'email' => 'email',
 
@@ -161,7 +162,8 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Pendaftaran publik dimatikan: akun dibuat admin dari data pegawai/santri.
+        // Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

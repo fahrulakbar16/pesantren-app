@@ -6,6 +6,7 @@ import FormField from '@/components/FormField.vue';
 import FormSection from '@/components/FormSection.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import PhotoInput from '@/components/PhotoInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,6 +33,8 @@ type StudentForm = {
     guardian_phone: string | null;
     guardian_occupation: string | null;
     guardian_address: string | null;
+    guardian_username: string | null;
+    has_guardian_account: boolean;
 };
 
 const props = defineProps<{
@@ -344,6 +347,53 @@ watch(gender, () => {
                         :value="s?.guardian_address ?? ''"
                         rows="3"
                         :class="textareaClass"
+                    />
+                </FormField>
+            </FormSection>
+
+            <FormSection
+                title="Akun login wali"
+                description="Wali bisa masuk ke portal untuk memantau kehadiran ngaji dan setoran anaknya. Kosongkan username jika wali tidak perlu akun."
+            >
+                <FormField
+                    id="guardian_username"
+                    label="Username"
+                    optional
+                    :error="errors.guardian_username"
+                    :hint="
+                        s?.has_guardian_account
+                            ? 'Kosongkan untuk menghapus akun login wali.'
+                            : 'Huruf, angka, titik, strip, atau garis bawah.'
+                    "
+                >
+                    <Input
+                        id="guardian_username"
+                        name="guardian_username"
+                        :default-value="s?.guardian_username ?? ''"
+                        autocomplete="off"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        :class="inputClass"
+                        :aria-invalid="!!errors.guardian_username"
+                    />
+                </FormField>
+                <FormField
+                    id="guardian_password"
+                    label="Password"
+                    :optional="s?.has_guardian_account"
+                    :error="errors.guardian_password"
+                    :hint="
+                        s?.has_guardian_account
+                            ? 'Kosongkan jika tidak ingin mengganti password.'
+                            : 'Wajib diisi bila username diisi.'
+                    "
+                >
+                    <PasswordInput
+                        id="guardian_password"
+                        name="guardian_password"
+                        autocomplete="new-password"
+                        :class="inputClass"
+                        :aria-invalid="!!errors.guardian_password"
                     />
                 </FormField>
             </FormSection>
