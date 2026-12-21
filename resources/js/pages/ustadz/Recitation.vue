@@ -92,7 +92,7 @@ function submit() {
     />
 
     <div
-        class="-mt-9 grid gap-4 px-4 md:grid-cols-[1fr_300px] md:items-start md:px-6"
+        class="-mt-9 grid gap-4 px-4 md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:px-6"
     >
         <p
             v-if="!current"
@@ -148,8 +148,10 @@ function submit() {
                 class="grid gap-4 rounded-2xl border bg-card p-4 md:p-5"
                 aria-label="Catatan setoran"
             >
-                <div class="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
-                    <label class="grid gap-1 text-xs font-semibold">
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+                    <label
+                        class="col-span-2 grid min-w-0 gap-1 text-xs font-semibold sm:col-span-1"
+                    >
                         Surah
                         <NativeSelect v-model="form.surah">
                             <option
@@ -161,7 +163,7 @@ function submit() {
                             </option>
                         </NativeSelect>
                     </label>
-                    <label class="grid gap-1 text-xs font-semibold">
+                    <label class="grid min-w-0 gap-1 text-xs font-semibold">
                         Dari hal.
                         <input
                             v-model="form.from_page"
@@ -170,10 +172,10 @@ function submit() {
                             max="604"
                             inputmode="numeric"
                             required
-                            class="h-11 rounded-[10px] border border-input bg-card px-3 text-sm font-normal"
+                            class="h-11 w-full min-w-0 rounded-[10px] border border-input bg-card px-3 text-sm font-normal"
                         />
                     </label>
-                    <label class="grid gap-1 text-xs font-semibold">
+                    <label class="grid min-w-0 gap-1 text-xs font-semibold">
                         Sampai hal.
                         <input
                             v-model="form.to_page"
@@ -182,7 +184,7 @@ function submit() {
                             max="604"
                             inputmode="numeric"
                             required
-                            class="h-11 rounded-[10px] border border-input bg-card px-3 text-sm font-normal"
+                            class="h-11 w-full min-w-0 rounded-[10px] border border-input bg-card px-3 text-sm font-normal"
                         />
                     </label>
                 </div>

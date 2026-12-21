@@ -97,7 +97,7 @@ function submit() {
         @submit.prevent="submit"
     >
         <section
-            class="grid gap-4 rounded-2xl border bg-card p-4 shadow-sm md:mx-6 md:grid-cols-[1fr_auto] md:items-end md:p-5"
+            class="grid min-w-0 gap-4 rounded-2xl border bg-card p-4 shadow-sm md:mx-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:p-5"
         >
             <div>
                 <p class="font-bold">
@@ -118,35 +118,39 @@ function submit() {
                     Sudah tercatat — perubahan akan memperbarui absen
                 </p>
             </div>
-            <div class="grid grid-cols-3 gap-2 md:w-[400px]">
-                <label class="grid gap-1 text-xs font-semibold">
+            <div
+                class="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 md:w-[420px]"
+            >
+                <label
+                    class="col-span-2 grid min-w-0 gap-1 text-xs font-semibold sm:col-span-1"
+                >
                     Tanggal
                     <input
                         type="date"
                         :value="date"
                         :max="today"
-                        class="h-11 rounded-[10px] border border-input bg-card px-2 text-sm font-normal"
+                        class="h-11 w-full min-w-0 rounded-[10px] border border-input bg-card px-3 text-sm font-normal"
                         @change="changeDate"
                     />
                 </label>
-                <label class="grid gap-1 text-xs font-semibold">
+                <label class="grid min-w-0 gap-1 text-xs font-semibold">
                     Dari hal.
                     <input
                         v-model="form.from_page"
                         type="number"
                         min="1"
                         inputmode="numeric"
-                        class="h-11 rounded-[10px] border border-input bg-card px-3 text-sm font-normal"
+                        class="h-11 w-full min-w-0 rounded-[10px] border border-input bg-card px-3 text-sm font-normal"
                     />
                 </label>
-                <label class="grid gap-1 text-xs font-semibold">
+                <label class="grid min-w-0 gap-1 text-xs font-semibold">
                     Sampai hal.
                     <input
                         v-model="form.to_page"
                         type="number"
                         min="1"
                         inputmode="numeric"
-                        class="h-11 rounded-[10px] border border-input bg-card px-3 text-sm font-normal"
+                        class="h-11 w-full min-w-0 rounded-[10px] border border-input bg-card px-3 text-sm font-normal"
                     />
                 </label>
             </div>
@@ -180,7 +184,7 @@ function submit() {
             Belum ada santri aktif yang menjadi peserta pengajian ini.
         </p>
 
-        <ul class="grid gap-2 md:grid-cols-2">
+        <ul class="grid grid-cols-1 gap-2 md:grid-cols-2">
             <li
                 v-for="(s, i) in students"
                 :key="s.id"

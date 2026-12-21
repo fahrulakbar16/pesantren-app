@@ -118,7 +118,7 @@ function signOut() {
         </header>
 
         <main
-            class="mx-auto w-full max-w-md flex-1 pb-24 md:max-w-5xl md:px-6 md:pt-6 md:pb-10"
+            class="mx-auto w-full max-w-md min-w-0 flex-1 overflow-x-clip pb-24 md:max-w-5xl md:px-6 md:pt-6 md:pb-10"
         >
             <slot />
         </main>

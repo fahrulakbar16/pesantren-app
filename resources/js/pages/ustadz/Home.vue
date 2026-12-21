@@ -94,7 +94,7 @@ const greeting = computed(() => {
             </p>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <section v-if="kitab.length" class="flex flex-col gap-2.5">
                 <h2 class="px-1 text-[15px] font-bold">Absen ngaji kitab</h2>
                 <Link

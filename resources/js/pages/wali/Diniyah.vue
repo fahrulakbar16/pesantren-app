@@ -116,7 +116,7 @@ const statusBadge: Record<string, string> = {
                 <ChildCard :child="student" />
             </section>
 
-            <div class="grid gap-4 md:grid-cols-2 md:items-start">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
                 <section class="rounded-2xl border bg-card p-4 md:p-5">
                     <h2 class="mb-3 text-[15px] font-bold">
                         Kehadiran pengajian
