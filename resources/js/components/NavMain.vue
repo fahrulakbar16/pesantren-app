@@ -8,13 +8,21 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import type { NavGroup } from '@/types';
+import type { NavGroup, NavItem } from '@/types';
 
 defineProps<{
     groups: NavGroup[];
 }>();
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
+
+function isActive(item: NavItem): boolean {
+    const prefixes = item.activePrefix ?? item.href;
+
+    return Array.isArray(prefixes)
+        ? prefixes.some((p) => isCurrentOrParentUrl(p))
+        : isCurrentOrParentUrl(prefixes);
+}
 </script>
 
 <template>
@@ -33,9 +41,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                 <SidebarMenuItem v-for="item in group.items" :key="item.title">
                     <SidebarMenuButton
                         as-child
-                        :is-active="
-                            isCurrentOrParentUrl(item.activePrefix ?? item.href)
-                        "
+                        :is-active="isActive(item)"
                         :tooltip="item.title"
                         class="h-10 gap-3 rounded-[10px] px-3.5 font-medium text-sidebar-foreground hover:bg-accent hover:text-foreground data-[active=true]:font-bold data-[active=true]:hover:bg-sidebar-accent data-[active=true]:hover:text-sidebar-accent-foreground"
                     >

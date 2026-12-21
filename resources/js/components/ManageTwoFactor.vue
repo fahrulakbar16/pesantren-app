@@ -7,6 +7,7 @@ import TwoFactorRecoveryCodes from '@/components/TwoFactorRecoveryCodes.vue';
 import TwoFactorSetupModal from '@/components/TwoFactorSetupModal.vue';
 import { Button } from '@/components/ui/button';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
+import { buttonClass, cardClass } from '@/lib/fieldClass';
 import { disable, enable } from '@/routes/two-factor';
 
 export type Props = {
@@ -28,11 +29,11 @@ onUnmounted(() => clearTwoFactorAuthData());
 </script>
 
 <template>
-    <div v-if="canManageTwoFactor" class="space-y-6">
+    <div v-if="canManageTwoFactor" :class="cardClass">
         <Heading
             variant="small"
-            title="Two-factor authentication"
-            description="Manage your two-factor authentication settings"
+            title="Verifikasi dua langkah (2FA)"
+            description="Tambahan keamanan saat login menggunakan kode dari aplikasi di HP."
         />
 
         <div
@@ -40,14 +41,18 @@ onUnmounted(() => clearTwoFactorAuthData());
             class="flex flex-col items-start justify-start space-y-4"
         >
             <p class="text-sm text-muted-foreground">
-                When you enable two-factor authentication, you will be prompted
-                for a secure pin during login. This pin can be retrieved from a
-                TOTP-supported application on your phone.
+                Jika diaktifkan, Anda akan diminta memasukkan kode saat login.
+                Kode diambil dari aplikasi autentikator di HP, misalnya Google
+                Authenticator.
             </p>
 
             <div>
-                <Button v-if="hasSetupData" @click="showSetupModal = true">
-                    <ShieldCheck />Continue setup
+                <Button
+                    v-if="hasSetupData"
+                    :class="buttonClass"
+                    @click="showSetupModal = true"
+                >
+                    <ShieldCheck />Lanjutkan pengaturan
                 </Button>
                 <Form
                     v-else
@@ -55,8 +60,12 @@ onUnmounted(() => clearTwoFactorAuthData());
                     @success="showSetupModal = true"
                     #default="{ processing }"
                 >
-                    <Button type="submit" :disabled="processing">
-                        Enable 2FA
+                    <Button
+                        type="submit"
+                        :disabled="processing"
+                        :class="buttonClass"
+                    >
+                        Aktifkan 2FA
                     </Button>
                 </Form>
             </div>
@@ -64,9 +73,8 @@ onUnmounted(() => clearTwoFactorAuthData());
 
         <div v-else class="flex flex-col items-start justify-start space-y-4">
             <p class="text-sm text-muted-foreground">
-                You will be prompted for a secure, random pin during login,
-                which you can retrieve from the TOTP-supported application on
-                your phone.
+                Verifikasi dua langkah aktif. Saat login, masukkan kode dari
+                aplikasi autentikator di HP Anda.
             </p>
 
             <div class="relative inline">
@@ -75,8 +83,9 @@ onUnmounted(() => clearTwoFactorAuthData());
                         variant="destructive"
                         type="submit"
                         :disabled="processing"
+                        :class="buttonClass"
                     >
-                        Disable 2FA
+                        Nonaktifkan 2FA
                     </Button>
                 </Form>
             </div>

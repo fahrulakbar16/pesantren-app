@@ -2,13 +2,14 @@
 import { Head } from '@inertiajs/vue3';
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
 import Heading from '@/components/Heading.vue';
+import { cardClass } from '@/lib/fieldClass';
 import { edit } from '@/routes/appearance';
 
 defineOptions({
     layout: {
         breadcrumbs: [
             {
-                title: 'Appearance settings',
+                title: 'Tampilan',
                 href: edit(),
             },
         ],
@@ -17,15 +18,13 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Appearance settings" />
+    <Head title="Tampilan" />
 
-    <h1 class="sr-only">Appearance settings</h1>
-
-    <div class="space-y-6">
+    <div :class="cardClass">
         <Heading
             variant="small"
-            title="Appearance settings"
-            description="Update the appearance settings for your account"
+            title="Tampilan"
+            description="Pilih mode terang, gelap, atau ikuti pengaturan perangkat."
         />
         <AppearanceTabs />
     </div>

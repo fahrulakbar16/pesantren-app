@@ -90,7 +90,7 @@ const navGroups: NavGroup[] = [
                 title: 'Pengaturan',
                 href: pengaturan(),
                 icon: Settings,
-                activePrefix: '/pengaturan',
+                activePrefix: ['/pengaturan', '/settings'],
             },
         ],
     },

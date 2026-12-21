@@ -6,6 +6,7 @@ import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { buttonClass, cardClass, inputClass } from '@/lib/fieldClass';
 import { edit } from '@/routes/security';
 import type { Props as ManagePasskeysProps } from '@/components/ManagePasskeys.vue';
 import ManagePasskeys from '@/components/ManagePasskeys.vue';
@@ -24,7 +25,7 @@ defineOptions({
     layout: {
         breadcrumbs: [
             {
-                title: 'Security settings',
+                title: 'Keamanan',
                 href: edit(),
             },
         ],
@@ -33,15 +34,13 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Security settings" />
+    <Head title="Keamanan" />
 
-    <h1 class="sr-only">Security settings</h1>
-
-    <div class="space-y-6">
+    <div :class="cardClass">
         <Heading
             variant="small"
-            title="Update password"
-            description="Ensure your account is using a long, random password to stay secure"
+            title="Ganti password"
+            description="Gunakan password yang panjang dan sulit ditebak agar akun tetap aman."
         />
 
         <Form
@@ -59,38 +58,38 @@ defineOptions({
             v-slot="{ errors, processing }"
         >
             <div class="grid gap-2">
-                <Label for="current_password">Current password</Label>
+                <Label for="current_password">Password saat ini</Label>
                 <PasswordInput
                     id="current_password"
                     name="current_password"
-                    class="mt-1 block w-full"
+                    :class="inputClass"
                     autocomplete="current-password"
-                    placeholder="Current password"
+                    placeholder="Password saat ini"
                 />
                 <InputError :message="errors.current_password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">New password</Label>
+                <Label for="password">Password baru</Label>
                 <PasswordInput
                     id="password"
                     name="password"
-                    class="mt-1 block w-full"
+                    :class="inputClass"
                     autocomplete="new-password"
-                    placeholder="New password"
+                    placeholder="Password baru"
                     :passwordrules="props.passwordRules"
                 />
                 <InputError :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+                <Label for="password_confirmation">Ulangi password baru</Label>
                 <PasswordInput
                     id="password_confirmation"
                     name="password_confirmation"
-                    class="mt-1 block w-full"
+                    :class="inputClass"
                     autocomplete="new-password"
-                    placeholder="Confirm password"
+                    placeholder="Ulangi password baru"
                     :passwordrules="props.passwordRules"
                 />
                 <InputError :message="errors.password_confirmation" />
@@ -100,8 +99,9 @@ defineOptions({
                 <Button
                     :disabled="processing"
                     data-test="update-password-button"
+                    :class="buttonClass"
                 >
-                    Save
+                    Simpan password
                 </Button>
             </div>
         </Form>

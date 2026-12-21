@@ -12,7 +12,7 @@ export type NavItem = {
     icon?: LucideIcon;
     isActive?: boolean;
     /** Tandai menu aktif untuk semua URL yang diawali path ini. */
-    activePrefix?: string;
+    activePrefix?: string | string[];
 };
 
 export type NavGroup = {

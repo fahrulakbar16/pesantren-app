@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, Link, router } from '@inertiajs/vue3';
+import { Form, Head, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import { CheckCircle2, Pencil, Plus, Trash2 } from '@lucide/vue';
 import AcademicYearController from '@/actions/App/Http/Controllers/Master/AcademicYearController';
@@ -7,6 +7,7 @@ import ConfirmDelete from '@/components/ConfirmDelete.vue';
 import FormField from '@/components/FormField.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import SettingsTabs from '@/components/SettingsTabs.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -19,7 +20,6 @@ import { Input } from '@/components/ui/input';
 import { useEditDialog } from '@/composables/useEditDialog';
 import { inputClass } from '@/lib/fieldClass';
 import { index } from '@/routes/academic-years';
-import { edit as profile } from '@/routes/profile';
 import type { Option } from '@/types';
 
 type Year = {
@@ -70,19 +70,14 @@ function activate(year: Year) {
     <div class="flex flex-1 flex-col gap-5 px-4 py-6 md:px-9 md:py-7">
         <PageHeader eyebrow="Pengaturan" title="Tahun ajaran">
             <Button
-                as-child
-                variant="outline"
-                class="h-11 rounded-[10px] bg-card px-4 font-semibold"
-            >
-                <Link :href="profile()">Pengaturan akun</Link>
-            </Button>
-            <Button
                 class="h-11 rounded-[10px] px-[18px] font-bold"
                 @click="dialog.openCreate"
             >
                 <Plus aria-hidden="true" /> Tambah tahun ajaran
             </Button>
         </PageHeader>
+
+        <SettingsTabs />
 
         <section class="overflow-hidden rounded-2xl border bg-card">
             <div class="overflow-x-auto">
