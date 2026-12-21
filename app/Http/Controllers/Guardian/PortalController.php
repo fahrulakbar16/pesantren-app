@@ -22,8 +22,31 @@ class PortalController extends Controller
         return Inertia::render('wali/Home', [
             'guardianName' => $guardian->name ?? $request->user()->name,
             'linked' => (bool) $guardian,
-            'children' => $children->map(fn (Student $s) => $this->summary($s))->values(),
+            'children' => $children->map(fn (Student $s) => [
+                ...$this->summary($s),
+                'finance' => $this->sampleFinance($s),
+            ])->values(),
+            // Data contoh sampai modul keuangan & pengumuman dibuat.
+            'news' => [
+                ['id' => 1, 'title' => 'Kuitansi syahriyah '.now()->translatedFormat('F').' diterima', 'time' => 'Kemarin, 14.20', 'tone' => 'success'],
+                ['id' => 2, 'title' => 'Jadwal sambangan: Ahad, 08.00–12.00', 'time' => '2 hari lalu', 'tone' => 'warning'],
+            ],
+            'isSampleData' => true,
         ]);
+    }
+
+    /**
+     * Saldo uang saku & status syahriyah contoh (modul keuangan belum ada).
+     *
+     * @return array{pocketMoney: int, tuitionMonth: string, tuitionPaid: bool}
+     */
+    private function sampleFinance(Student $student): array
+    {
+        return [
+            'pocketMoney' => 150_000 + ($student->id % 8) * 5_000,
+            'tuitionMonth' => now()->translatedFormat('M'),
+            'tuitionPaid' => $student->id % 5 !== 0,
+        ];
     }
 
     /**
