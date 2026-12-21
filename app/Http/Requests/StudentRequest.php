@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Enums\Gender;
+use App\Enums\StudentStatus;
+use App\Models\Guardian;
+use App\Models\Room;
+use App\Models\Student;
+use Closure;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StudentRequest extends FormRequest
+{
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        /** @var Student|null $student */
+        $student = $this->route('student');
+
+        return [
+            'nis' => ['required', 'string', 'max:30', Rule::unique('students', 'nis')->ignore($student)],
+            'nisn' => ['nullable', 'string', 'max:20', Rule::unique('students', 'nisn')->ignore($student)],
+            'name' => ['required', 'string', 'max:255'],
+            'gender' => ['required', Rule::enum(Gender::class)],
+            'birth_place' => ['nullable', 'string', 'max:100'],
+            'birth_date' => ['nullable', 'date', 'before:today'],
+            'address' => ['nullable', 'string', 'max:1000'],
+            'classroom_id' => ['nullable', 'integer', 'exists:classrooms,id'],
+            'room_id' => ['nullable', 'integer', 'exists:rooms,id', $this->roomMatchesGender()],
+            'entry_date' => ['nullable', 'date'],
+            'status' => ['required', Rule::enum(StudentStatus::class)],
+
+            'guardian_name' => ['nullable', 'string', 'max:255'],
+            'guardian_relationship' => ['required_with:guardian_name', 'nullable', Rule::in(array_keys(Guardian::RELATIONSHIPS))],
+            'guardian_phone' => ['nullable', 'string', 'max:30'],
+            'guardian_occupation' => ['nullable', 'string', 'max:100'],
+            'guardian_address' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'nis' => 'NIS',
+            'nisn' => 'NISN',
+            'name' => 'nama',
+            'gender' => 'jenis kelamin',
+            'birth_place' => 'tempat lahir',
+            'birth_date' => 'tanggal lahir',
+            'address' => 'alamat',
+            'classroom_id' => 'kelas',
+            'room_id' => 'kamar',
+            'entry_date' => 'tanggal masuk',
+            'guardian_name' => 'nama wali',
+            'guardian_relationship' => 'hubungan wali',
+            'guardian_phone' => 'nomor HP wali',
+        ];
+    }
+
+    /**
+     * Santri putra hanya boleh di kamar putra, begitu juga putri.
+     */
+    private function roomMatchesGender(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            if (! is_numeric($value)) {
+                return;
+            }
+
+            $room = Room::query()->whereKey((int) $value)->first();
+
+            if ($room && $room->gender->value !== $this->input('gender')) {
+                $fail("Kamar {$room->name} khusus santri {$room->gender->studentLabel()}.");
+            }
+        };
+    }
+
+    /**
+     * Data santri saja (tanpa kolom wali).
+     *
+     * @return array<string, mixed>
+     */
+    public function studentData(): array
+    {
+        return $this->safe()->except([
+            'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_occupation', 'guardian_address',
+        ]);
+    }
+
+    /**
+     * Data wali, atau null jika nama wali dikosongkan.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function guardianData(): ?array
+    {
+        if (blank($this->validated('guardian_name'))) {
+            return null;
+        }
+
+        return [
+            'name' => $this->validated('guardian_name'),
+            'relationship' => $this->validated('guardian_relationship'),
+            'phone' => $this->validated('guardian_phone'),
+            'occupation' => $this->validated('guardian_occupation'),
+            'address' => $this->validated('guardian_address'),
+        ];
+    }
+}

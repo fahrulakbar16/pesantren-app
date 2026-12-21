@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\ClassLevel;
+use App\Enums\Gender;
+use App\Enums\StudentStatus;
+use App\Http\Requests\StudentRequest;
+use App\Models\Classroom;
+use App\Models\Guardian;
+use App\Models\Room;
+use App\Models\Student;
+use App\Support\EnumOptions;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class StudentController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $filters = [
+            'q' => (string) $request->string('q'),
+            'gender' => in_array($request->input('gender'), ['L', 'P'], true) ? $request->input('gender') : '',
+            'level' => (string) $request->string('level'),
+            'classroom' => (string) $request->string('classroom'),
+            'room' => (string) $request->string('room'),
+            'status' => (string) $request->string('status', StudentStatus::Active->value),
+        ];
+
+        $byStatus = fn (Builder $q) => $q->when(
+            $filters['status'] !== 'semua',
+            fn (Builder $q) => $q->where('status', $filters['status']),
+        );
+
+        $students = Student::query()
+            ->with(['guardian:id,name,phone', 'classroom:id,name', 'room:id,name'])
+            ->tap($byStatus)
+            ->search($filters['q'])
+            ->when($filters['gender'], fn (Builder $q, string $g) => $q->where('gender', $g))
+            ->when($filters['level'], fn (Builder $q, string $l) => $q->whereHas('classroom', fn (Builder $c) => $c->where('level', $l)))
+            ->when($filters['classroom'], fn (Builder $q, string $id) => $q->where('classroom_id', $id))
+            ->when($filters['room'], fn (Builder $q, string $id) => $q->where('room_id', $id))
+            ->orderBy('name')
+            ->paginate(15)
+            ->withQueryString()
+            ->through(fn (Student $s) => [
+                'id' => $s->id,
+                'nis' => $s->nis,
+                'name' => $s->name,
+                'gender' => $s->gender->value,
+                'classroom' => $s->classroom?->name,
+                'room' => $s->room?->name,
+                'guardian' => $s->guardian ? ['name' => $s->guardian->name, 'phone' => $s->guardian->phone] : null,
+                'status' => $s->status->value,
+                'statusLabel' => $s->status->label(),
+            ]);
+
+        $genderCounts = Student::query()->tap($byStatus)
+            ->selectRaw('gender, count(*) as total')
+            ->groupBy('gender')
+            ->pluck('total', 'gender');
+
+        return Inertia::render('students/Index', [
+            'students' => $students,
+            'filters' => $filters,
+            'counts' => [
+                'all' => (int) $genderCounts->sum(),
+                'L' => (int) ($genderCounts['L'] ?? 0),
+                'P' => (int) ($genderCounts['P'] ?? 0),
+            ],
+            'options' => [
+                'levels' => EnumOptions::for(ClassLevel::class),
+                'statuses' => EnumOptions::for(StudentStatus::class),
+                'classrooms' => Classroom::query()->orderBy('name')->get(['id', 'name', 'level']),
+                'rooms' => Room::query()->orderBy('name')->get(['id', 'name', 'gender']),
+            ],
+        ]);
+    }
+
+    public function create(): Response
+    {
+        return Inertia::render('students/Form', [
+            'student' => null,
+            'options' => $this->formOptions(),
+        ]);
+    }
+
+    public function store(StudentRequest $request): RedirectResponse
+    {
+        DB::transaction(function () use ($request) {
+            $student = new Student($request->studentData());
+            $student->guardian_id = $this->resolveGuardian($request->guardianData(), null)?->id;
+            $student->save();
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Santri berhasil ditambahkan.']);
+
+        return to_route('students.index');
+    }
+
+    public function edit(Student $student): Response
+    {
+        $student->load('guardian');
+
+        return Inertia::render('students/Form', [
+            'student' => [
+                'id' => $student->id,
+                'nis' => $student->nis,
+                'nisn' => $student->nisn,
+                'name' => $student->name,
+                'gender' => $student->gender->value,
+                'birth_place' => $student->birth_place,
+                'birth_date' => $student->birth_date?->toDateString(),
+                'address' => $student->address,
+                'classroom_id' => $student->classroom_id,
+                'room_id' => $student->room_id,
+                'entry_date' => $student->entry_date?->toDateString(),
+                'status' => $student->status->value,
+                'guardian_name' => $student->guardian?->name,
+                'guardian_relationship' => $student->guardian?->relationship,
+                'guardian_phone' => $student->guardian?->phone,
+                'guardian_occupation' => $student->guardian?->occupation,
+                'guardian_address' => $student->guardian?->address,
+            ],
+            'options' => $this->formOptions(),
+        ]);
+    }
+
+    public function update(StudentRequest $request, Student $student): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $student) {
+            $student->fill($request->studentData());
+            $student->guardian_id = $this->resolveGuardian($request->guardianData(), $student->guardian)?->id;
+            $student->save();
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data santri diperbarui.']);
+
+        return to_route('students.index');
+    }
+
+    public function destroy(Student $student): RedirectResponse
+    {
+        $student->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Santri {$student->name} dihapus."]);
+
+        return back();
+    }
+
+    /**
+     * Wali dengan nomor HP yang sama dianggap orang yang sama
+     * (misalnya kakak-adik di pondok), jadi datanya dipakai bersama.
+     *
+     * @param  array<string, mixed>|null  $data
+     */
+    private function resolveGuardian(?array $data, ?Guardian $current): ?Guardian
+    {
+        if ($data === null) {
+            return null;
+        }
+
+        $guardian = filled($data['phone'])
+            ? Guardian::query()->where('phone', $data['phone'])->first()
+            : null;
+
+        $guardian ??= $current ?? new Guardian;
+        $guardian->fill($data)->save();
+
+        return $guardian;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formOptions(): array
+    {
+        return [
+            'genders' => EnumOptions::for(Gender::class, 'studentLabel'),
+            'statuses' => EnumOptions::for(StudentStatus::class),
+            'relationships' => collect(Guardian::RELATIONSHIPS)
+                ->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])
+                ->values(),
+            'classrooms' => Classroom::query()->orderBy('name')->get(['id', 'name']),
+            'rooms' => Room::query()->orderBy('name')->get(['id', 'name', 'gender']),
+        ];
+    }
+}

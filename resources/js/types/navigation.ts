@@ -11,4 +11,6 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon;
     isActive?: boolean;
+    /** Tandai menu aktif untuk semua URL yang diawali path ini. */
+    activePrefix?: string;
 };

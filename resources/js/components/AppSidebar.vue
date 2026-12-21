@@ -27,17 +27,17 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as pengaturan } from '@/routes/academic-years';
 import { index as asrama } from '@/routes/asrama';
 import { index as kedisiplinan } from '@/routes/kedisiplinan';
 import { index as keuangan } from '@/routes/keuangan';
 import { index as laporan } from '@/routes/laporan';
 import { index as madin } from '@/routes/madin';
-import { index as pegawai } from '@/routes/pegawai';
 import { index as pengajian } from '@/routes/pengajian';
-import { edit as pengaturan } from '@/routes/profile';
 import { index as psb } from '@/routes/psb';
-import { index as santri } from '@/routes/santri';
 import { index as setoran } from '@/routes/setoran';
+import { index as pegawai } from '@/routes/staff';
+import { index as santri } from '@/routes/students';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -56,7 +56,12 @@ const mainNavItems: NavItem[] = [
     },
     { title: 'Keuangan', href: keuangan(), icon: Wallet },
     { title: 'Laporan', href: laporan(), icon: FileChartColumn },
-    { title: 'Pengaturan', href: pengaturan(), icon: Settings },
+    {
+        title: 'Pengaturan',
+        href: pengaturan(),
+        icon: Settings,
+        activePrefix: '/pengaturan',
+    },
 ];
 </script>
 
