@@ -5,7 +5,6 @@ import { ref, watch } from 'vue';
 import RoomController from '@/actions/App/Http/Controllers/Master/RoomController';
 import ConfirmDelete from '@/components/ConfirmDelete.vue';
 import FormField from '@/components/FormField.vue';
-import MasterTabs from '@/components/MasterTabs.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
@@ -19,7 +18,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useEditDialog } from '@/composables/useEditDialog';
 import { inputClass } from '@/lib/fieldClass';
-import { index } from '@/routes/academic-years';
+import { index } from '@/routes/rooms';
 import type { Option } from '@/types';
 
 type Room = {
@@ -41,7 +40,7 @@ defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Pengaturan', href: index() }],
+        breadcrumbs: [{ title: 'Kamar', href: index() }],
     },
 });
 
@@ -69,7 +68,7 @@ const occupancyClass = (room: Room) =>
     <Head title="Kamar asrama" />
 
     <div class="flex flex-1 flex-col gap-5 px-4 py-6 md:px-9 md:py-7">
-        <PageHeader eyebrow="Pengaturan" title="Kamar asrama">
+        <PageHeader eyebrow="Master data" title="Kamar asrama">
             <Button
                 class="h-11 rounded-[10px] px-[18px] font-bold"
                 @click="dialog.openCreate"
@@ -77,8 +76,6 @@ const occupancyClass = (room: Room) =>
                 <Plus aria-hidden="true" /> Tambah kamar
             </Button>
         </PageHeader>
-
-        <MasterTabs />
 
         <section class="overflow-hidden rounded-2xl border bg-card">
             <div class="overflow-x-auto">

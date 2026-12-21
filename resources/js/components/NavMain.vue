@@ -2,25 +2,35 @@
 import { Link } from '@inertiajs/vue3';
 import {
     SidebarGroup,
+    SidebarGroupLabel,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import type { NavItem } from '@/types';
+import type { NavGroup } from '@/types';
 
 defineProps<{
-    items: NavItem[];
+    groups: NavGroup[];
 }>();
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>
 
 <template>
-    <SidebarGroup class="px-4 pt-6 pb-4 group-data-[collapsible=icon]:px-2">
-        <nav aria-label="Menu utama">
+    <nav aria-label="Menu utama" class="flex flex-col">
+        <SidebarGroup
+            v-for="(group, i) in groups"
+            :key="group.label ?? i"
+            class="px-4 pt-4 pb-0 group-data-[collapsible=icon]:px-2 first:pt-6 last:pb-4"
+        >
+            <SidebarGroupLabel
+                v-if="group.label"
+                class="h-7 px-3.5 text-[11px] font-bold tracking-wider text-muted-foreground uppercase"
+                >{{ group.label }}</SidebarGroupLabel
+            >
             <SidebarMenu class="gap-0.5">
-                <SidebarMenuItem v-for="item in items" :key="item.title">
+                <SidebarMenuItem v-for="item in group.items" :key="item.title">
                     <SidebarMenuButton
                         as-child
                         :is-active="
@@ -36,6 +46,6 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
-        </nav>
-    </SidebarGroup>
+        </SidebarGroup>
+    </nav>
 </template>

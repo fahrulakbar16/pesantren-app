@@ -159,7 +159,7 @@ const summary = computed(() => {
     <Head title="Data Santri" />
 
     <div class="flex flex-1 flex-col gap-5 px-4 py-6 md:px-9 md:py-7">
-        <PageHeader eyebrow="Kesantrian" title="Data Santri">
+        <PageHeader eyebrow="Master data" title="Data Santri">
             <Button as-child class="h-11 rounded-[10px] px-[18px] font-bold">
                 <Link :href="StudentController.create()">
                     <Plus aria-hidden="true" /> Tambah santri

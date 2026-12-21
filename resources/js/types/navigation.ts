@@ -14,3 +14,9 @@ export type NavItem = {
     /** Tandai menu aktif untuk semua URL yang diawali path ini. */
     activePrefix?: string;
 };
+
+export type NavGroup = {
+    /** Label kelompok; kosongkan untuk kelompok paling atas (Dashboard). */
+    label?: string;
+    items: NavItem[];
+};
