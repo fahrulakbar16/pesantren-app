@@ -37,7 +37,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                             isCurrentOrParentUrl(item.activePrefix ?? item.href)
                         "
                         :tooltip="item.title"
-                        class="h-11 gap-3 rounded-[10px] px-3.5 font-medium text-sidebar-foreground hover:bg-accent hover:text-foreground data-[active=true]:font-bold data-[active=true]:hover:bg-sidebar-accent data-[active=true]:hover:text-sidebar-accent-foreground"
+                        class="h-10 gap-3 rounded-[10px] px-3.5 font-medium text-sidebar-foreground hover:bg-accent hover:text-foreground data-[active=true]:font-bold data-[active=true]:hover:bg-sidebar-accent data-[active=true]:hover:text-sidebar-accent-foreground"
                     >
                         <Link :href="item.href">
                             <component :is="item.icon" />
