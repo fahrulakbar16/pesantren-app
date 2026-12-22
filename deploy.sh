@@ -26,7 +26,8 @@ main() {
 
     echo "==> Mode perawatan"
     "$php" artisan down --retry=15 || true
-    trap '"$php" artisan up' EXIT
+    # Perintah di-expand sekarang: variabel lokal sudah hilang saat trap EXIT jalan.
+    trap "$(printf '%q' "$php") artisan up" EXIT
 
     echo "==> Ambil versi terbaru"
     git pull --ff-only origin production
