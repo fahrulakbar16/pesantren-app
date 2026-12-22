@@ -1,20 +1,22 @@
-# Deploy otomatis ke hosting Rumahweb (GitHub Actions)
+# Deploy ke hosting Rumahweb (cPanel)
 
-Setiap ada push atau merge ke branch `main`, workflow `.github/workflows/deploy.yml` akan:
+Hosting Rumahweb tidak menyediakan `composer` (fungsi `proc_open` dimatikan) maupun `npm`, dan SSH dari luar dibatasi. Karena itu aplikasi **di-build di GitHub Actions**, sedangkan server cukup mengambil hasilnya dengan `git pull`.
 
-1. Menjalankan semua pengecekan (lint, tipe, tes). Kalau ada yang gagal, deploy dibatalkan.
-2. Mem-build aset frontend dan memasang dependensi PHP produksi.
-3. Mengaktifkan mode perawatan (`artisan down`), lalu mengirim file ke hosting lewat SSH (`rsync`).
-4. Menjalankan `php artisan migrate --force`, membuat `storage:link` bila belum ada, dan `php artisan optimize`.
-5. Menonaktifkan mode perawatan (`artisan up`).
+```
+push ke main ─► GitHub Actions: lint, tipe, tes
+                 └─► composer install --no-dev + npm run build
+                      └─► push hasil jadi ke branch `production`
+                                         │
+Terminal cPanel: ./deploy.sh ◄───────────┘  (git pull + migrate + optimize)
+```
 
-File `.env`, folder `storage/` (foto santri, logo, bukti transfer, log), dan symlink `public/storage` di server **tidak pernah ditimpa**.
-
-> `--force` pada `migrate` hanya melewati pertanyaan konfirmasi "yakin menjalankan di production?", yang tidak bisa dijawab dari GitHub. Perintah ini tidak menghapus data.
+- Branch `main` berisi kode sumber.
+- Branch `production` berisi kode yang sama ditambah `vendor/` dan `public/build/`. Branch ini dibuat otomatis, **jangan diedit manual**.
+- File `.env`, isi `storage/` (foto santri, logo, bukti transfer, log), dan symlink `public/storage` di server tidak pernah disentuh oleh `git pull`.
 
 ---
 
-## Persiapan satu kali di cPanel
+## Persiapan satu kali
 
 ### 1. Versi PHP
 
@@ -22,6 +24,8 @@ Buka **cPanel › Select PHP Version**:
 
 - Pilih **PHP 8.4** (minimal 8.3).
 - Aktifkan ekstensi `pdo_mysql`, `mbstring`, `bcmath`, `intl`, `fileinfo`, `gd`, `zip`, `curl`, dan `openssl`.
+
+Cek di **cPanel › Terminal** dengan `php -v`. Kalau yang muncul bukan 8.3+, jalankan skrip deploy dengan `PHP_BIN=/opt/alt/php84/usr/bin/php ./deploy.sh` (sesuaikan path-nya).
 
 ### 2. Database
 
@@ -31,44 +35,39 @@ Di **cPanel › MySQL Databases**:
 2. Beri user tersebut **ALL PRIVILEGES** pada database itu.
 3. Catat nama database, user, dan password-nya.
 
-### 3. Kunci SSH khusus deploy
+### 3. Ambil aplikasi dari GitHub
 
-Jalankan di komputer Anda (jangan pakai kunci SSH pribadi Anda):
-
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/pesantren_deploy -C "github-deploy" -N ""
-```
-
-Lalu buka **cPanel › SSH Access › Manage SSH Keys › Import Key**:
-
-1. Tempel isi `~/.ssh/pesantren_deploy.pub`.
-2. Klik **Manage › Authorize**.
-
-Ambil _fingerprint_ server untuk secret `SSH_KNOWN_HOSTS`. Host dan port SSH tertera di cPanel/email Rumahweb:
+Pastikan workflow **Actions › deploy** sudah pernah sukses, sehingga branch `production` sudah ada. Lalu di **cPanel › Terminal**:
 
 ```bash
-ssh-keyscan -p PORT_SSH NAMA_HOST
+cd ~
+git clone -b production https://github.com/fahrulakbar16/pesantren-app.git pesantren.hervatech.id
+cd pesantren.hervatech.id
 ```
 
-### 4. Folder aplikasi dan `.env`
-
-Simpan aplikasi **di luar** `public_html`, misalnya `/home/USERNAME/pesantren-app`.
-
-Lewat **cPanel › Terminal** (atau SSH):
+Kalau folder itu sudah berisi hasil clone branch `main`, pindahkan ke branch `production`:
 
 ```bash
-mkdir -p ~/pesantren-app
-nano ~/pesantren-app/.env
+cd ~/pesantren.hervatech.id
+rm -rf vendor composer.phar          # sisa percobaan composer, bila ada
+git fetch origin production
+git checkout -B production origin/production
 ```
 
-Isi minimal `.env` produksi:
+### 4. Buat `.env`
+
+```bash
+cp .env.example .env
+nano .env
+```
+
+Ubah bagian berikut:
 
 ```dotenv
 APP_NAME="SIM Pesantren"
 APP_ENV=production
-APP_KEY=            # isi dengan hasil: php artisan key:generate --show (dijalankan di komputer Anda)
 APP_DEBUG=false
-APP_URL=https://domain-anda.com
+APP_URL=https://pesantren.hervatech.id
 APP_LOCALE=id
 APP_FALLBACK_LOCALE=en
 APP_FAKER_LOCALE=id_ID
@@ -91,76 +90,73 @@ FILESYSTEM_DISK=local
 MAIL_MAILER=log
 ```
 
+Lalu buat kunci aplikasi (sekali saja, jangan diulang setelah ada data):
+
+```bash
+php artisan key:generate
+```
+
 > `QUEUE_CONNECTION=sync` dipakai karena shared hosting tidak menjalankan _queue worker_.
 
 ### 5. Arahkan domain ke folder `public`
 
-Document root domain harus mengarah ke `/home/USERNAME/pesantren-app/public`.
+Buka **cPanel › Domains**, lalu ubah _Document Root_ `pesantren.hervatech.id` menjadi `pesantren.hervatech.id/public`.
 
-- **Addon domain / subdomain:** buka **cPanel › Domains**, ubah _Document Root_ menjadi `pesantren-app/public`.
-- **Domain utama** (document root terkunci di `public_html`): ganti `public_html` dengan symlink.
+Ini penting: kalau document root mengarah ke folder utama aplikasi, file seperti `.env` bisa dibuka orang lewat browser.
 
-    ```bash
-    mv ~/public_html ~/public_html.bak
-    ln -s ~/pesantren-app/public ~/public_html
-    ```
+### 6. Deploy pertama
 
----
+```bash
+cd ~/pesantren.hervatech.id
+./deploy.sh
+```
 
-## Secrets di GitHub
+Lalu buat akun superadmin pertama (pendaftaran publik dimatikan):
 
-Buka repo **Settings › Environments › New environment**:
+```bash
+php artisan tinker --execute '
+$u = App\Models\User::forceCreate([
+    "name" => "Admin Pondok",
+    "username" => "superadmin",
+    "email" => "admin@hervatech.id",
+    "password" => bcrypt("GANTI-PASSWORD-INI"),
+    "role" => "superadmin",
+    "email_verified_at" => now(),
+]);
+echo "Superadmin dibuat: ".$u->username;'
+```
 
-1. Beri nama `production`.
-2. Tambahkan secrets berikut (bisa juga di **Settings › Secrets and variables › Actions**).
-
-| Secret            | Contoh                           | Keterangan                                     |
-| ----------------- | -------------------------------- | ---------------------------------------------- |
-| `SSH_HOST`        | `namaserver.rumahweb.com`        | Host SSH dari cPanel/email Rumahweb            |
-| `SSH_PORT`        | `22`                             | Port SSH (bila kosong dipakai 22)              |
-| `SSH_USER`        | `usercpanel`                     | Username cPanel                                |
-| `SSH_PRIVATE_KEY` | isi `~/.ssh/pesantren_deploy`    | Kunci **privat** deploy (seluruh isi file)     |
-| `SSH_KNOWN_HOSTS` | hasil `ssh-keyscan`              | Mencegah serangan _man-in-the-middle_          |
-| `DEPLOY_PATH`     | `/home/usercpanel/pesantren-app` | Folder aplikasi di server (tanpa `/` di akhir) |
-
-Kalau perintah `php` di server bukan PHP 8.4, tambahkan **variable** (bukan secret) `PHP_BIN`, misalnya `/opt/cpanel/ea-php84/root/usr/bin/php` atau `/usr/local/bin/php84`. Cek dengan `php -v` di Terminal cPanel.
-
----
-
-## Deploy pertama
-
-1. Merge branch ke `main` atau push ke `main`.
-2. Pantau di tab **Actions › deploy**.
-3. Setelah sukses, buat akun superadmin pertama lewat Terminal cPanel (pendaftaran publik dimatikan):
-
-    ```bash
-    cd ~/pesantren-app
-    php artisan tinker --execute '
-    $u = App\Models\User::forceCreate([
-        "name" => "Admin Pondok",
-        "username" => "superadmin",
-        "email" => "admin@domain-anda.com",
-        "password" => bcrypt("GANTI-PASSWORD-INI"),
-        "role" => "superadmin",
-        "email_verified_at" => now(),
-    ]);
-    echo "Superadmin dibuat: ".$u->username;'
-    ```
-
-4. Login, lalu segera ganti password di **Pengaturan › Keamanan**.
-5. Isi **Pengaturan › Profil pondok**, termasuk rekening untuk top up uang saku.
+1. Login, lalu segera ganti password di **Pengaturan › Keamanan**.
+2. Isi **Pengaturan › Profil pondok**, termasuk rekening untuk top up uang saku.
 
 > Jangan menjalankan `db:seed` di produksi: seeder berisi data contoh (santri palsu, akun `ustadz`/`wali` dengan password `password`).
 
 ---
 
-## Kalau deploy gagal
+## Update rutin
 
-| Gejala                               | Kemungkinan penyebab                                                              |
-| ------------------------------------ | --------------------------------------------------------------------------------- |
-| `Permission denied (publickey)`      | Kunci publik belum di-_Authorize_ di cPanel, atau `SSH_PRIVATE_KEY` tidak lengkap |
-| `Host key verification failed`       | `SSH_KNOWN_HOSTS` kosong atau salah host/port                                     |
-| `rsync: command not found`           | rsync tidak tersedia di server; hubungi support Rumahweb                          |
-| Error versi PHP / `composer`         | Atur PHP 8.4 di Select PHP Version atau isi variable `PHP_BIN`                    |
-| Situs tertahan di "Sedang perawatan" | Jalankan `php artisan up` di folder aplikasi                                      |
-| Error 500 setelah deploy             | Lihat `storage/logs/laravel-*.log`, periksa `.env` (APP_KEY, DB_*)                |
+1. Push atau merge ke `main`.
+2. Tunggu workflow **Actions › deploy** selesai (centang hijau).
+3. Di **cPanel › Terminal**:
+
+    ```bash
+    cd ~/pesantren.hervatech.id && ./deploy.sh
+    ```
+
+`deploy.sh` akan mengaktifkan mode perawatan, menjalankan `git pull`, `php artisan migrate --force`, `storage:link` (bila belum ada), dan `php artisan optimize`, lalu menonaktifkan mode perawatan lagi.
+
+> `--force` pada `migrate` hanya melewati pertanyaan "yakin menjalankan di production?". Perintah ini tidak menghapus data.
+
+---
+
+## Kalau ada masalah
+
+| Gejala                                              | Kemungkinan penyebab                                                                                      |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Workflow gagal di job `ci`                          | Ada tes/lint yang gagal; buka log di tab Actions                                                          |
+| `git pull` menolak (_not possible to fast-forward_) | Ada file yang diubah langsung di server; jalankan `git status`, lalu `git reset --hard origin/production` |
+| `Folder ini ada di branch 'main'`                   | Ikuti langkah 3 untuk pindah ke branch `production`                                                       |
+| Error versi PHP                                     | Atur PHP 8.4 di Select PHP Version atau jalankan dengan `PHP_BIN=...`                                     |
+| Situs tertahan di "Sedang perawatan"                | Jalankan `php artisan up` di folder aplikasi                                                              |
+| Error 500                                           | Lihat `storage/logs/laravel-*.log`, periksa `.env` (APP_KEY, DB\_\*)                                      |
+| Tampilan tanpa CSS                                  | Document root belum ke folder `public`, atau `APP_URL` salah                                              |

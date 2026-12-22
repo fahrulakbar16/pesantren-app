@@ -1,8 +1,9 @@
 name: deploy
 
 # Setiap push/merge ke main: jalankan semua pengecekan, lalu (bila lolos)
-# kirim aplikasi ke hosting Rumahweb lewat SSH dan jalankan migrasi.
-# Panduan setup server & secrets: docs/DEPLOY.md
+# build aplikasi siap pakai (vendor/ + public/build/) dan push ke branch
+# `production`. Server cukup menjalankan ./deploy.sh (git pull + migrate),
+# tanpa composer/npm. Panduan: docs/DEPLOY.md
 
 on:
   push:
@@ -46,14 +47,14 @@ jobs:
       - name: Run CI Checks
         run: composer ci:check
 
-  deploy:
+  build-production:
     needs: ci
     runs-on: ubuntu-latest
     environment: production
 
-    env:
-      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-      PHP_BIN: ${{ vars.PHP_BIN || 'php' }}
+    # Satu-satunya job yang boleh menulis ke repo (push branch production).
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout code
@@ -86,61 +87,47 @@ jobs:
       - name: Install production dependencies
         run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
 
-      - name: Setup SSH
+      # Isi branch production = file yang di-commit di main + vendor/ + public/build/.
+      - name: Assemble production tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/release"
+          cp -a vendor public/build "$RUNNER_TEMP/release/"
+          rm -rf "$RUNNER_TEMP/release/.github" "$RUNNER_TEMP/release/tests"
+          cp deploy/production.gitignore "$RUNNER_TEMP/release/.gitignore"
+          rm -rf "$RUNNER_TEMP/release/deploy"
+
+      - name: Push to production branch
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
-          SSH_USER: ${{ secrets.SSH_USER }}
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          cat > ~/.ssh/config <<CONFIG
-          Host hosting
-            HostName $SSH_HOST
-            Port $SSH_PORT
-            User $SSH_USER
-            IdentityFile ~/.ssh/deploy_key
-            IdentitiesOnly yes
-            StrictHostKeyChecking yes
-          CONFIG
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          dir="$RUNNER_TEMP/production"
 
-      - name: Maintenance mode on
-        run: |
-          ssh hosting "cd '$DEPLOY_PATH' && if [ -f artisan ]; then $PHP_BIN artisan down --retry=15 || true; fi"
+          if git ls-remote --exit-code --heads "$remote" production > /dev/null; then
+            git clone --quiet --depth 1 --branch production "$remote" "$dir"
+          else
+            git init --quiet -b production "$dir"
+            git -C "$dir" remote add origin "$remote"
+          fi
 
-      # .env, storage, dan symlink public/storage di server tidak disentuh.
-      - name: Upload files
-        run: |
-          rsync -az --delete \
-            --exclude='.git/' \
-            --exclude='.github/' \
-            --exclude='node_modules/' \
-            --exclude='tests/' \
-            --exclude='.env' \
-            --exclude='/storage/' \
-            --exclude='/public/storage' \
-            --exclude='/public/hot' \
-            --exclude='/bootstrap/cache/*' \
-            ./ "hosting:$DEPLOY_PATH/"
+          # Ganti seluruh isi dengan hasil build terbaru (riwayat branch tetap).
+          find "$dir" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$RUNNER_TEMP/release/." "$dir/"
 
-      - name: Migrate and optimize
-        run: |
-          ssh hosting bash -se <<REMOTE
-          set -euo pipefail
-          cd '$DEPLOY_PATH'
-          mkdir -p storage/app/public storage/app/private storage/framework/cache/data \
-                   storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
-          $PHP_BIN artisan package:discover --ansi
-          $PHP_BIN artisan migrate --force
-          [ -L public/storage ] || $PHP_BIN artisan storage:link
-          $PHP_BIN artisan optimize
-          REMOTE
+          cd "$dir"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # -f: sebagian paket di vendor/ membawa .gitignore sendiri.
+          git add -A -f
 
-      - name: Maintenance mode off
-        if: always()
-        run: |
-          ssh hosting "cd '$DEPLOY_PATH' && if [ -f artisan ]; then $PHP_BIN artisan up || true; fi"
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan untuk branch production."
+            exit 0
+          fi
+
+          subject="${COMMIT_MESSAGE%%$'\n'*}"
+          git commit --quiet -m "Build ${GITHUB_SHA::7}: ${subject:-manual run}"
+          git push --quiet origin production
+          echo "Branch production diperbarui ke ${GITHUB_SHA::7}. Jalankan ./deploy.sh di server." >> "$GITHUB_STEP_SUMMARY"
