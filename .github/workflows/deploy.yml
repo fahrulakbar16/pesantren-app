@@ -92,7 +92,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/release"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/release"
-          cp -a vendor public/build "$RUNNER_TEMP/release/"
+          cp -a vendor "$RUNNER_TEMP/release/"
+          cp -a public/build "$RUNNER_TEMP/release/public/"
           rm -rf "$RUNNER_TEMP/release/.github" "$RUNNER_TEMP/release/tests"
           cp deploy/production.gitignore "$RUNNER_TEMP/release/.gitignore"
           rm -rf "$RUNNER_TEMP/release/deploy"
