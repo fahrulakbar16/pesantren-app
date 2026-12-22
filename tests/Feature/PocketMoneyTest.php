@@ -182,3 +182,15 @@ test('wali finance page shows balance and history', function () {
             ->has('history', 1)
         );
 });
+
+test('wali can open the top up form page', function () {
+    [$wali, $student] = waliWithChild();
+
+    $this->actingAs($wali)->get(route('wali.topup', ['santri' => $student->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('wali/Topup')
+            ->where('studentId', $student->id)
+            ->has('children', 1)
+        );
+});

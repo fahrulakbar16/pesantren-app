@@ -160,6 +160,21 @@ class PortalController extends Controller
         ]);
     }
 
+    /**
+     * Halaman form top up (dipakai di HP; di PC form tampil sebagai modal).
+     */
+    public function topupForm(Request $request): Response
+    {
+        $children = $this->children($request);
+        $selected = $children->firstWhere('id', $request->integer('santri')) ?? $children->first();
+
+        return Inertia::render('wali/Topup', [
+            'children' => $children->map(fn (Student $s) => ['id' => $s->id, 'name' => $s->name])->values(),
+            'bankAccount' => PondokProfile::current()->bankAccount(),
+            'studentId' => $selected?->id,
+        ]);
+    }
+
     public function storeTopup(Request $request): RedirectResponse
     {
         $ids = $this->children($request)->pluck('id')->all();
