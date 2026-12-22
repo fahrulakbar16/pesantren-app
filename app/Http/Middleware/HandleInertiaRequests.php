@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\PocketMoneyTopup;
 use App\Models\PondokProfile;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -46,6 +47,10 @@ class HandleInertiaRequests extends Middleware
                 'role' => $request->user()?->role->value,
                 'isAdmin' => (bool) $request->user()?->isAdmin(),
             ],
+            // Jumlah top up uang saku yang menunggu konfirmasi (badge admin).
+            'pendingTopups' => fn () => $request->user()?->isAdmin()
+                ? PocketMoneyTopup::query()->pending()->count()
+                : 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

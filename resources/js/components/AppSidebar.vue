@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import {
     BedDouble,
     BookOpen,
@@ -33,7 +34,7 @@ import { edit as pengaturan } from '@/routes/pondok-profile';
 import { index as asrama } from '@/routes/asrama';
 import { index as kelas } from '@/routes/classrooms';
 import { index as kedisiplinan } from '@/routes/kedisiplinan';
-import { index as keuangan } from '@/routes/keuangan';
+import { index as keuangan } from '@/routes/pocket-money';
 import { index as laporan } from '@/routes/laporan';
 import { index as madin } from '@/routes/madin';
 import { index as pengajian } from '@/routes/study-circles';
@@ -44,7 +45,9 @@ import { index as pegawai } from '@/routes/staff';
 import { index as santri } from '@/routes/students';
 import type { NavGroup } from '@/types';
 
-const navGroups: NavGroup[] = [
+const page = usePage();
+
+const navGroups = computed<NavGroup[]>(() => [
     {
         items: [{ title: 'Dashboard', href: dashboard(), icon: LayoutGrid }],
     },
@@ -84,7 +87,13 @@ const navGroups: NavGroup[] = [
     {
         label: 'Administrasi',
         items: [
-            { title: 'Keuangan', href: keuangan(), icon: Wallet },
+            {
+                title: 'Keuangan',
+                href: keuangan(),
+                icon: Wallet,
+                activePrefix: '/keuangan',
+                badge: page.props.pendingTopups,
+            },
             { title: 'Laporan', href: laporan(), icon: FileChartColumn },
             {
                 title: 'Pengaturan',
@@ -94,7 +103,7 @@ const navGroups: NavGroup[] = [
             },
         ],
     },
-];
+]);
 </script>
 
 <template>

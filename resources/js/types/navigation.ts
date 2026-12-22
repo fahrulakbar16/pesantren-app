@@ -13,6 +13,8 @@ export type NavItem = {
     isActive?: boolean;
     /** Tandai menu aktif untuk semua URL yang diawali path ini. */
     activePrefix?: string | string[];
+    /** Angka kecil di kanan menu, mis. jumlah yang menunggu konfirmasi. */
+    badge?: number;
 };
 
 export type NavGroup = {

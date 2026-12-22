@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $room_id
  * @property Carbon|null $entry_date
  * @property StudentStatus $status
+ * @property int $pocket_balance
  * @property-read Guardian|null $guardian
  * @property-read Classroom|null $classroom
  * @property-read Room|null $room
@@ -53,6 +54,7 @@ class Student extends Model
             'status' => StudentStatus::class,
             'birth_date' => 'date',
             'entry_date' => 'date',
+            'pocket_balance' => 'integer',
         ];
     }
 
@@ -102,6 +104,22 @@ class Student extends Model
     public function recitations(): HasMany
     {
         return $this->hasMany(Recitation::class);
+    }
+
+    /**
+     * @return HasMany<PocketMoneyTransaction, $this>
+     */
+    public function pocketTransactions(): HasMany
+    {
+        return $this->hasMany(PocketMoneyTransaction::class);
+    }
+
+    /**
+     * @return HasMany<PocketMoneyTopup, $this>
+     */
+    public function pocketTopups(): HasMany
+    {
+        return $this->hasMany(PocketMoneyTopup::class);
     }
 
     /**

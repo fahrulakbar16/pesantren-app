@@ -48,6 +48,12 @@ function isActive(item: NavItem): boolean {
                         <Link :href="item.href">
                             <component :is="item.icon" />
                             <span>{{ item.title }}</span>
+                            <span
+                                v-if="item.badge"
+                                class="ml-auto rounded-full bg-warning px-2 py-0.5 text-[11px] font-bold text-warning-foreground group-data-[collapsible=icon]:hidden"
+                                :aria-label="`${item.badge} menunggu`"
+                                >{{ item.badge }}</span
+                            >
                         </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>

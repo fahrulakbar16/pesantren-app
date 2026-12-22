@@ -192,8 +192,8 @@ const shortcuts = [
                     v-if="isSampleData"
                     class="mt-3 text-[11px] text-muted-foreground"
                 >
-                    Saldo &amp; syahriyah masih data contoh — modul keuangan
-                    belum aktif.
+                    Status syahriyah masih data contoh — tagihan syahriyah belum
+                    aktif.
                 </p>
             </article>
 

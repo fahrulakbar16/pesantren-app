@@ -4,11 +4,18 @@ namespace App\Http\Controllers\Guardian;
 
 use App\Enums\AttendanceStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Finance\TopupController;
 use App\Models\AttendanceRecord;
+use App\Models\PocketMoneyTopup;
+use App\Models\PocketMoneyTransaction;
+use App\Models\PondokProfile;
 use App\Models\Recitation;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,14 +43,14 @@ class PortalController extends Controller
     }
 
     /**
-     * Saldo uang saku & status syahriyah contoh (modul keuangan belum ada).
+     * Saldo uang saku (asli) & status syahriyah (masih contoh).
      *
      * @return array{pocketMoney: int, tuitionMonth: string, tuitionPaid: bool}
      */
     private function sampleFinance(Student $student): array
     {
         return [
-            'pocketMoney' => 150_000 + ($student->id % 8) * 5_000,
+            'pocketMoney' => $student->pocket_balance,
             'tuitionMonth' => now()->translatedFormat('M'),
             'tuitionPaid' => $student->id % 5 !== 0,
         ];
@@ -119,11 +126,79 @@ class PortalController extends Controller
     /**
      * Keuangan belum tersedia: modul keuangan pondok belum dibuat.
      */
+    /**
+     * Keuangan wali: saldo uang saku tiap anak, pengajuan top up,
+     * dan riwayat uang masuk/keluar.
+     */
     public function finance(Request $request): Response
     {
+        $children = $this->children($request);
+        $ids = $children->pluck('id');
+
         return Inertia::render('wali/Finance', [
-            'children' => $this->children($request)->map(fn (Student $s) => ['id' => $s->id, 'name' => $s->name])->values(),
+            'children' => $children->map(fn (Student $s) => [
+                'id' => $s->id,
+                'name' => $s->name,
+                'classroom' => $s->classroom?->name,
+                'balance' => $s->pocket_balance,
+            ])->values(),
+            'topups' => PocketMoneyTopup::query()
+                ->with('student:id,name,nis')
+                ->whereIn('student_id', $ids)
+                ->latest()
+                ->limit(10)
+                ->get()
+                ->map(fn (PocketMoneyTopup $t) => TopupController::row($t)),
+            'history' => PocketMoneyTransaction::query()
+                ->with('student:id,name')
+                ->whereIn('student_id', $ids)
+                ->latest('id')
+                ->limit(30)
+                ->get()
+                ->map(fn (PocketMoneyTransaction $t) => [...$t->toHistory(), 'student' => $t->student->name]),
+            'bankAccount' => PondokProfile::current()->bankAccount(),
         ]);
+    }
+
+    public function storeTopup(Request $request): RedirectResponse
+    {
+        $ids = $this->children($request)->pluck('id')->all();
+
+        $data = $request->validate([
+            'student_id' => ['required', 'integer', Rule::in($ids)],
+            'amount' => ['required', 'integer', 'min:10000', 'max:10000000'],
+            'transfer_date' => ['required', 'date', 'before_or_equal:today', 'after:'.now()->subDays(60)->toDateString()],
+            'sender_name' => ['required', 'string', 'max:150'],
+            'proof' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ], [
+            'student_id.in' => 'Santri ini bukan anak Anda.',
+            'amount.min' => 'Top up minimal Rp 10.000.',
+            'amount.max' => 'Top up maksimal Rp 10.000.000 per pengajuan.',
+        ], [
+            'student_id' => 'santri',
+            'amount' => 'nominal',
+            'transfer_date' => 'tanggal transfer',
+            'sender_name' => 'nama pengirim',
+            'proof' => 'bukti transfer',
+            'note' => 'catatan',
+        ]);
+
+        $path = $request->file('proof')?->store('topups', 'local');
+
+        if (! is_string($path)) {
+            throw ValidationException::withMessages(['proof' => 'Bukti transfer gagal diunggah. Silakan coba lagi.']);
+        }
+
+        PocketMoneyTopup::create([
+            ...collect($data)->except('proof')->all(),
+            'proof_path' => $path,
+            'submitted_by' => $request->user()->id,
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Top up terkirim. Saldo bertambah setelah dikonfirmasi admin pondok.']);
+
+        return to_route('wali.finance');
     }
 
     /**

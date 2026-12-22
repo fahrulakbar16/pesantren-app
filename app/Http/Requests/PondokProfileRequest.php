@@ -40,6 +40,9 @@ class PondokProfileRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'website' => ['nullable', 'url', 'max:255'],
+            'bank_name' => ['nullable', 'string', 'max:100'],
+            'bank_account_number' => ['nullable', 'string', 'max:50', 'required_with:bank_name'],
+            'bank_account_name' => ['nullable', 'string', 'max:150'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_logo' => ['boolean'],
         ];
@@ -65,6 +68,9 @@ class PondokProfileRequest extends FormRequest
             'postal_code' => 'kode pos',
             'phone' => 'telepon',
             'website' => 'situs web',
+            'bank_name' => 'nama bank',
+            'bank_account_number' => 'nomor rekening',
+            'bank_account_name' => 'atas nama',
         ];
     }
 

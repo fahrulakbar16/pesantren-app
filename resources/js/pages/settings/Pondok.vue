@@ -28,6 +28,9 @@ type Profile = {
     phone: string | null;
     email: string | null;
     website: string | null;
+    bank_name: string | null;
+    bank_account_number: string | null;
+    bank_account_name: string | null;
     logo_url: string | null;
 };
 
@@ -349,6 +352,55 @@ const fullAddress = computed(() =>
                         autocapitalize="none"
                         :default-value="p.website ?? ''"
                         placeholder="www.nama-pondok.id"
+                        :class="inputClass"
+                    />
+                </FormField>
+            </FormSection>
+
+            <FormSection
+                title="Rekening uang saku"
+                description="Ditampilkan ke wali santri saat top up uang saku."
+            >
+                <FormField
+                    id="bank_name"
+                    label="Nama bank"
+                    optional
+                    :error="errors.bank_name"
+                >
+                    <Input
+                        id="bank_name"
+                        name="bank_name"
+                        :default-value="p.bank_name ?? ''"
+                        placeholder="BSI"
+                        :class="inputClass"
+                    />
+                </FormField>
+                <FormField
+                    id="bank_account_number"
+                    label="Nomor rekening"
+                    optional
+                    :error="errors.bank_account_number"
+                >
+                    <Input
+                        id="bank_account_number"
+                        name="bank_account_number"
+                        :default-value="p.bank_account_number ?? ''"
+                        inputmode="numeric"
+                        :class="inputClass"
+                    />
+                </FormField>
+                <FormField
+                    id="bank_account_name"
+                    label="Atas nama"
+                    optional
+                    hint="Kosongkan bila sama dengan nama pondok."
+                    :error="errors.bank_account_name"
+                    wide
+                >
+                    <Input
+                        id="bank_account_name"
+                        name="bank_account_name"
+                        :default-value="p.bank_account_name ?? ''"
                         :class="inputClass"
                     />
                 </FormField>

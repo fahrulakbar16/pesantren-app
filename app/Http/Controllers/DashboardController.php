@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Models\PocketMoneyTopup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -47,7 +48,8 @@ class DashboardController extends Controller
             ],
             'actions' => [
                 ['label' => 'Izin menunggu persetujuan', 'count' => 5, 'tone' => 'warning', 'href' => route('asrama.index', absolute: false)],
-                ['label' => 'Tunggakan > 3 bulan', 'count' => 23, 'tone' => 'danger', 'href' => route('keuangan.index', absolute: false)],
+                // Data asli: top up uang saku yang menunggu konfirmasi.
+                ['label' => 'Top up uang saku menunggu konfirmasi', 'count' => PocketMoneyTopup::query()->pending()->count(), 'tone' => 'danger', 'href' => route('pocket-money.topups.index', absolute: false)],
                 ['label' => 'Pendaftar PSB baru', 'count' => 18, 'tone' => 'success', 'href' => route('psb.index', absolute: false)],
                 ['label' => 'Pelanggaran baru minggu ini', 'count' => 7, 'tone' => 'neutral', 'href' => route('kedisiplinan.index', absolute: false)],
             ],

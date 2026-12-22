@@ -25,12 +25,15 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $email
  * @property string|null $website
  * @property string|null $logo_path
+ * @property string|null $bank_name
+ * @property string|null $bank_account_number
+ * @property string|null $bank_account_name
  * @property-read string|null $logo_url
  */
 #[Fillable([
     'name', 'short_name', 'tagline', 'nspp', 'leader_name', 'founded_year',
     'address', 'village', 'district', 'city', 'province', 'postal_code',
-    'phone', 'email', 'website',
+    'phone', 'email', 'website', 'bank_name', 'bank_account_number', 'bank_account_name',
 ])]
 class PondokProfile extends Model
 {
@@ -54,6 +57,24 @@ class PondokProfile extends Model
     protected function logoUrl(): Attribute
     {
         return Attribute::get(fn () => $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null);
+    }
+
+    /**
+     * Rekening tujuan top up uang saku (null bila belum diisi).
+     *
+     * @return array{bank: string, number: string, holder: string}|null
+     */
+    public function bankAccount(): ?array
+    {
+        if (! $this->bank_name || ! $this->bank_account_number) {
+            return null;
+        }
+
+        return [
+            'bank' => $this->bank_name,
+            'number' => $this->bank_account_number,
+            'holder' => $this->bank_account_name ?: $this->name,
+        ];
     }
 
     /**

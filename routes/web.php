@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Finance\PocketMoneyController;
+use App\Http\Controllers\Finance\TopupController;
 use App\Http\Controllers\Guardian\PortalController;
 use App\Http\Controllers\Master\AcademicYearController;
 use App\Http\Controllers\Master\ClassroomController;
@@ -19,6 +21,9 @@ Route::inertia('/', 'Welcome')->name('home');
 Route::middleware(['auth', 'verified'])->group(function () {
     // Mengarahkan tiap role ke halaman utamanya.
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    // Bukti transfer top up (admin & wali santri ybs; dicek di controller).
+    Route::get('keuangan/bukti-top-up/{topup}', [TopupController::class, 'proof'])->name('pocket-money.topups.proof');
 
     /*
     |--------------------------------------------------------------------------
@@ -63,6 +68,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ->name('academic-years.activate');
         });
 
+        // Keuangan: uang saku santri
+        Route::prefix('keuangan/uang-saku')->name('pocket-money.')->group(function () {
+            Route::get('/', [PocketMoneyController::class, 'index'])->name('index');
+            Route::get('konfirmasi', [TopupController::class, 'index'])->name('topups.index');
+            Route::post('konfirmasi/{topup}/terima', [TopupController::class, 'approve'])->name('topups.approve');
+            Route::post('konfirmasi/{topup}/tolak', [TopupController::class, 'reject'])->name('topups.reject');
+            Route::get('santri/{student}', [PocketMoneyController::class, 'show'])->name('show');
+            Route::post('santri/{student}/ambil', [PocketMoneyController::class, 'withdraw'])->name('withdraw');
+            Route::post('santri/{student}/setor', [PocketMoneyController::class, 'deposit'])->name('deposit');
+        });
+
         // Modul yang belum dibangun: sementara menampilkan halaman "segera hadir".
         $modules = [
             'psb' => 'Penerimaan Santri (PSB)',
@@ -70,7 +86,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
             'setoran' => "Setoran Al-Qur'an",
             'asrama' => 'Asrama & Perizinan',
             'kedisiplinan' => 'Pelanggaran & Prestasi',
-            'keuangan' => 'Keuangan',
             'laporan' => 'Laporan',
         ];
 
@@ -101,6 +116,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [PortalController::class, 'home'])->name('home');
         Route::get('diniyah', [PortalController::class, 'diniyah'])->name('diniyah');
         Route::get('keuangan', [PortalController::class, 'finance'])->name('finance');
+        Route::post('keuangan/top-up', [PortalController::class, 'storeTopup'])->name('topups.store');
     });
 });
 

@@ -21,7 +21,7 @@ class PondokProfileController extends Controller
                 ...$profile->only([
                     'name', 'short_name', 'tagline', 'nspp', 'leader_name', 'founded_year',
                     'address', 'village', 'district', 'city', 'province', 'postal_code',
-                    'phone', 'email', 'website',
+                    'phone', 'email', 'website', 'bank_name', 'bank_account_number', 'bank_account_name',
                 ]),
                 'logo_url' => $profile->logo_url,
             ],
