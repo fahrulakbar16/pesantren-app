@@ -22,6 +22,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             pondok: PondokBrand;
             pendingTopups: number;
+            unreadNotifications: number;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

@@ -51,6 +51,10 @@ class HandleInertiaRequests extends Middleware
             'pendingTopups' => fn () => $request->user()?->isAdmin()
                 ? PocketMoneyTopup::query()->pending()->count()
                 : 0,
+            // Kabar yang belum dibaca (lonceng di portal wali).
+            'unreadNotifications' => fn () => $request->user() && ! $request->user()->isAdmin()
+                ? $request->user()->unreadNotifications()->count()
+                : 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

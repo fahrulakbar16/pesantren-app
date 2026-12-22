@@ -194,3 +194,30 @@ test('wali can open the top up form page', function () {
             ->has('children', 1)
         );
 });
+
+test('wali gets a notification when a top up is approved or rejected', function () {
+    [$wali, $student] = waliWithChild();
+    $this->actingAs($wali)->post(route('wali.topups.store'), topupPayload($student));
+    $this->actingAs($wali)->post(route('wali.topups.store'), topupPayload($student, ['amount' => 50000]));
+    [$first, $second] = PocketMoneyTopup::orderBy('id')->get();
+
+    $admin = User::factory()->create();
+    $this->actingAs($admin)->post(route('pocket-money.topups.approve', $first));
+    $this->actingAs($admin)->post(route('pocket-money.topups.reject', $second), ['reason' => 'Dana belum masuk']);
+
+    $titles = $wali->fresh()->notifications->pluck('data.title');
+    expect($titles)->toContain("Top up Rp 150.000 untuk {$student->name} diterima")
+        ->and($titles)->toContain("Top up Rp 50.000 untuk {$student->name} ditolak");
+
+    // Muncul di beranda dan lonceng menandai belum dibaca.
+    $this->actingAs($wali)->get(route('wali.home'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('news', 2)
+            ->where('unreadNotifications', 2)
+        );
+
+    // Membuka halaman kabar menandai semuanya sudah dibaca.
+    $this->get(route('wali.notifications'))
+        ->assertInertia(fn (Assert $page) => $page->component('wali/Notifications')->has('notifications.data', 2));
+    expect($wali->fresh()->unreadNotifications()->count())->toBe(0);
+});

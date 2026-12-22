@@ -14,6 +14,7 @@ use App\Models\Student;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -33,13 +34,43 @@ class PortalController extends Controller
                 ...$this->summary($s),
                 'finance' => $this->sampleFinance($s),
             ])->values(),
-            // Data contoh sampai modul keuangan & pengumuman dibuat.
-            'news' => [
-                ['id' => 1, 'title' => 'Kuitansi syahriyah '.now()->translatedFormat('F').' diterima', 'time' => 'Kemarin, 14.20', 'tone' => 'success'],
-                ['id' => 2, 'title' => 'Jadwal sambangan: Ahad, 08.00–12.00', 'time' => '2 hari lalu', 'tone' => 'warning'],
-            ],
+            'news' => $request->user()->notifications()->limit(4)->get()
+                ->map(fn (DatabaseNotification $n) => $this->newsItem($n)),
             'isSampleData' => true,
         ]);
+    }
+
+    /**
+     * Semua kabar untuk wali; dibuka = ditandai sudah dibaca.
+     */
+    public function notifications(Request $request): Response
+    {
+        $user = $request->user();
+        $items = $user->notifications()->paginate(20)
+            ->through(fn (DatabaseNotification $n) => $this->newsItem($n));
+
+        $user->unreadNotifications()->update(['read_at' => now()]);
+
+        return Inertia::render('wali/Notifications', ['notifications' => $items]);
+    }
+
+    /**
+     * @return array{id: string, title: string, body: string|null, tone: string, url: string|null, time: string, read: bool}
+     */
+    private function newsItem(DatabaseNotification $n): array
+    {
+        /** @var array<string, mixed> $data */
+        $data = $n->data;
+
+        return [
+            'id' => $n->id,
+            'title' => (string) ($data['title'] ?? 'Kabar'),
+            'body' => isset($data['body']) ? (string) $data['body'] : null,
+            'tone' => (string) ($data['tone'] ?? 'success'),
+            'url' => isset($data['url']) ? (string) $data['url'] : null,
+            'time' => $n->created_at?->diffForHumans() ?? '',
+            'read' => $n->read_at !== null,
+        ];
     }
 
     /**

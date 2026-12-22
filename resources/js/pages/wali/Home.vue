@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
     BarChart3,
     Bell,
@@ -9,12 +9,13 @@ import {
     Info,
 } from '@lucide/vue';
 import { toast } from 'vue-sonner';
+import NewsList from '@/components/NewsList.vue';
 import PortalHeader from '@/components/PortalHeader.vue';
 import { useInitials } from '@/composables/useInitials';
 import { formatDate } from '@/lib/date';
-import { diniyah, finance } from '@/routes/wali';
+import { diniyah, finance, notifications } from '@/routes/wali';
 import { gradeBadge } from '@/types';
-import type { ChildSummary } from '@/types';
+import type { ChildSummary, NewsItem } from '@/types';
 
 type Child = ChildSummary & {
     finance: {
@@ -28,16 +29,12 @@ const props = defineProps<{
     guardianName: string;
     linked: boolean;
     children: Child[];
-    news: {
-        id: number;
-        title: string;
-        time: string;
-        tone: 'success' | 'warning';
-    }[];
+    news: NewsItem[];
     isSampleData: boolean;
 }>();
 
 const { getInitials } = useInitials();
+const page = usePage();
 
 const rupiah = (value: number) =>
     new Intl.NumberFormat('id-ID', {
@@ -79,17 +76,21 @@ const shortcuts = [
 
     <PortalHeader eyebrow="Assalamu'alaikum," :title="guardianName">
         <template #action>
-            <a
-                href="#kabar"
-                aria-label="Kabar terbaru"
+            <Link
+                :href="notifications()"
+                :aria-label="
+                    page.props.unreadNotifications
+                        ? `Kabar, ${page.props.unreadNotifications} belum dibaca`
+                        : 'Kabar'
+                "
                 class="relative flex size-11 flex-none items-center justify-center rounded-xl bg-white/15 hover:bg-white/25"
             >
                 <Bell class="size-5" aria-hidden="true" />
                 <span
-                    v-if="news.length"
+                    v-if="page.props.unreadNotifications"
                     class="absolute top-2.5 right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-primary"
                 />
-            </a>
+            </Link>
         </template>
     </PortalHeader>
 
@@ -287,29 +288,19 @@ const shortcuts = [
             id="kabar"
             class="scroll-mt-6 rounded-2xl border bg-card p-4 shadow-sm md:p-5"
         >
-            <h2 class="mb-3 text-base font-bold">Kabar terbaru</h2>
-            <ul class="flex flex-col gap-3.5">
-                <li v-for="n in news" :key="n.id" class="flex gap-3">
-                    <span
-                        class="mt-1.5 size-2 flex-none rounded-full"
-                        :class="
-                            n.tone === 'success' ? 'bg-primary' : 'bg-amber-600'
-                        "
-                        aria-hidden="true"
-                    />
-                    <div>
-                        <p class="text-sm">{{ n.title }}</p>
-                        <p class="text-xs text-muted-foreground">
-                            {{ n.time }}
-                        </p>
-                    </div>
-                </li>
-            </ul>
-            <p
-                v-if="isSampleData"
-                class="mt-3 text-[11px] text-muted-foreground"
-            >
-                Kabar masih data contoh.
+            <div class="mb-1 flex items-center justify-between gap-2">
+                <h2 class="text-base font-bold">Kabar terbaru</h2>
+                <Link
+                    v-if="news.length"
+                    :href="notifications()"
+                    class="flex min-h-11 items-center rounded-[10px] px-2 text-[13px] font-semibold text-primary hover:bg-accent"
+                    >Lihat semua</Link
+                >
+            </div>
+            <NewsList v-if="news.length" :items="news" />
+            <p v-else class="py-4 text-sm text-muted-foreground">
+                Belum ada kabar. Kabar konfirmasi top up dan info dari pondok
+                akan muncul di sini.
             </p>
         </section>
     </div>

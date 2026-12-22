@@ -8,6 +8,7 @@ use App\Models\PocketMoneyTopup;
 use App\Models\PocketMoneyTransaction;
 use App\Models\Student;
 use App\Models\User;
+use App\Notifications\TopupReviewed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -49,6 +50,8 @@ class PocketMoneyLedger
                 $by,
                 $fresh,
             );
+
+            $this->notifyGuardian($fresh);
         });
     }
 
@@ -64,7 +67,22 @@ class PocketMoneyLedger
                 'reviewed_at' => now(),
                 'rejection_reason' => $reason,
             ])->save();
+
+            $this->notifyGuardian($fresh);
         });
+    }
+
+    /**
+     * Kabar ke akun wali (pengaju, atau akun wali santri tsb) setelah
+     * transaksi tersimpan.
+     */
+    private function notifyGuardian(PocketMoneyTopup $topup): void
+    {
+        $recipient = $topup->submitter ?? $topup->student->guardian?->user;
+
+        if ($recipient) {
+            DB::afterCommit(fn () => $recipient->notify(new TopupReviewed($topup)));
+        }
     }
 
     private function post(Student $student, PocketTransactionType $type, int $amount, string $description, ?User $by, ?PocketMoneyTopup $topup = null): PocketMoneyTransaction
