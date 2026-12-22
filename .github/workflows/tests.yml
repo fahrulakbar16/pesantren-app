@@ -1,9 +1,8 @@
 name: tests
 
+# Pull request dites di sini; push ke main dites oleh workflow deploy
+# sebelum deploy dijalankan.
 on:
-  push:
-    branches:
-      - main
   pull_request:
 
 permissions:
