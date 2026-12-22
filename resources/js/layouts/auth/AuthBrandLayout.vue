@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { BookOpenCheck, LayoutDashboard, UsersRound } from '@lucide/vue';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import PondokLogo from '@/components/PondokLogo.vue';
 import { home } from '@/routes';
 
 defineProps<{
@@ -9,7 +9,7 @@ defineProps<{
     description?: string;
 }>();
 
-const name = usePage().props.name;
+const page = usePage();
 const year = new Date().getFullYear();
 
 const features = [
@@ -59,16 +59,18 @@ const features = [
                 :href="home()"
                 class="relative flex items-center gap-3 lg:self-start"
             >
-                <span
-                    class="flex size-11 items-center justify-center rounded-xl bg-white/15"
-                >
-                    <AppLogoIcon class="size-6" />
-                </span>
+                <PondokLogo
+                    class="size-11 rounded-xl bg-white/15"
+                    icon-class="size-6"
+                />
                 <span class="leading-tight">
-                    <span class="block text-lg font-extrabold">{{ name }}</span>
-                    <span class="text-xs opacity-80"
-                        >Sistem Informasi Pesantren</span
-                    >
+                    <span class="block text-lg font-extrabold">{{
+                        page.props.pondok.name
+                    }}</span>
+                    <span class="text-xs opacity-80">{{
+                        page.props.pondok.tagline ??
+                        'Sistem Informasi Pesantren'
+                    }}</span>
                 </span>
             </Link>
 
@@ -96,7 +98,7 @@ const features = [
             </div>
 
             <p class="relative hidden text-xs opacity-70 lg:block">
-                © {{ year }} {{ name }}
+                © {{ year }} {{ page.props.pondok.name }}
             </p>
         </aside>
 

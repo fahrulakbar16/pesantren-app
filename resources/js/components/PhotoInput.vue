@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Camera, Trash2, UserRound } from '@lucide/vue';
+import { Camera, ImageIcon, Trash2, UserRound } from '@lucide/vue';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 
@@ -8,6 +8,13 @@ const props = defineProps<{
     currentUrl?: string | null;
     error?: string;
     name?: string;
+    /** Nama kolom penanda hapus (bawaan: remove_photo). */
+    removeName?: string;
+    alt?: string;
+    hint?: string;
+    /** Logo sebaiknya utuh (contain), pas foto dipotong (cover). */
+    fit?: 'cover' | 'contain';
+    noun?: string;
 }>();
 
 const input = ref<HTMLInputElement | null>(null);
@@ -69,10 +76,14 @@ onBeforeUnmount(revokePreview);
             <img
                 v-if="shownUrl"
                 :src="shownUrl"
-                alt="Foto santri"
-                class="size-full object-cover"
+                :alt="alt ?? 'Foto santri'"
+                class="size-full"
+                :class="
+                    fit === 'contain' ? 'object-contain p-2' : 'object-cover'
+                "
             />
-            <UserRound
+            <component
+                :is="fit === 'contain' ? ImageIcon : UserRound"
                 v-else
                 class="size-10 text-muted-foreground"
                 aria-hidden="true"
@@ -84,7 +95,11 @@ onBeforeUnmount(revokePreview);
                     class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[10px] border bg-card px-4 text-sm font-semibold focus-within:ring-[3px] focus-within:ring-ring/40 hover:bg-accent"
                 >
                     <Camera class="size-4" aria-hidden="true" />
-                    {{ shownUrl ? 'Ganti foto' : 'Pilih foto' }}
+                    {{
+                        shownUrl
+                            ? `Ganti ${noun ?? 'foto'}`
+                            : `Pilih ${noun ?? 'foto'}`
+                    }}
                     <input
                         ref="input"
                         type="file"
@@ -101,19 +116,26 @@ onBeforeUnmount(revokePreview);
                     @click="remove"
                 >
                     <Trash2 class="size-4" aria-hidden="true" />
-                    Hapus foto
+                    Hapus {{ noun ?? 'foto' }}
                 </button>
             </div>
             <p class="text-xs text-muted-foreground">
-                JPG, PNG, atau WebP, maksimal 2 MB. Sebaiknya pas foto tegak.
+                {{
+                    hint ??
+                    'JPG, PNG, atau WebP, maksimal 2 MB. Sebaiknya pas foto tegak.'
+                }}
             </p>
             <input
                 type="hidden"
-                name="remove_photo"
+                :name="removeName ?? 'remove_photo'"
                 :value="removed && !previewUrl ? '1' : '0'"
             />
             <InputError
-                :message="tooLarge ? 'Ukuran foto melebihi 2 MB.' : props.error"
+                :message="
+                    tooLarge
+                        ? `Ukuran ${noun ?? 'foto'} melebihi 2 MB.`
+                        : props.error
+                "
             />
         </div>
     </div>

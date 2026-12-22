@@ -22,7 +22,7 @@ const page = usePage();
             </div>
             <div>
                 <h1 class="text-2xl font-extrabold tracking-tight">
-                    {{ page.props.name }}
+                    {{ page.props.pondok.name }}
                 </h1>
                 <p class="mt-1 text-sm text-muted-foreground">
                     Sistem Informasi Pesantren

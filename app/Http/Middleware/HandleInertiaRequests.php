@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\PondokProfile;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -38,6 +39,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // Identitas pondok (nama, logo) untuk sidebar, portal, dan login.
+            'pondok' => fn () => PondokProfile::current()->brand(),
             'auth' => [
                 'user' => $request->user(),
                 'role' => $request->user()?->role->value,

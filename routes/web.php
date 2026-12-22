@@ -5,6 +5,7 @@ use App\Http\Controllers\Guardian\PortalController;
 use App\Http\Controllers\Master\AcademicYearController;
 use App\Http\Controllers\Master\ClassroomController;
 use App\Http\Controllers\Master\RoomController;
+use App\Http\Controllers\PondokProfileController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudyCircleController;
@@ -52,6 +53,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Menu Pengaturan: tahun ajaran.
         Route::prefix('pengaturan')->group(function () {
+            Route::get('profil-pondok', [PondokProfileController::class, 'edit'])->name('pondok-profile.edit');
+            Route::put('profil-pondok', [PondokProfileController::class, 'update'])->name('pondok-profile.update');
             Route::resource('tahun-ajaran', AcademicYearController::class)
                 ->only(['index', 'store', 'update', 'destroy'])
                 ->parameters(['tahun-ajaran' => 'academic_year'])

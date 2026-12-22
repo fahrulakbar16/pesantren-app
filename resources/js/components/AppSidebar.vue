@@ -29,7 +29,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import { index as pengaturan } from '@/routes/academic-years';
+import { edit as pengaturan } from '@/routes/pondok-profile';
 import { index as asrama } from '@/routes/asrama';
 import { index as kelas } from '@/routes/classrooms';
 import { index as kedisiplinan } from '@/routes/kedisiplinan';

@@ -2,7 +2,7 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { GraduationCap, House, LogOut, UserRound, Wallet } from '@lucide/vue';
 import { computed } from 'vue';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import PondokLogo from '@/components/PondokLogo.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { logout } from '@/routes';
@@ -69,14 +69,13 @@ function signOut() {
                 class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-6"
             >
                 <Link :href="home" class="flex items-center gap-3">
-                    <span
-                        class="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground"
-                    >
-                        <AppLogoIcon class="size-5" />
-                    </span>
+                    <PondokLogo
+                        class="size-9 rounded-lg bg-primary text-primary-foreground"
+                        icon-class="size-5"
+                    />
                     <span class="leading-tight">
                         <span class="block text-[15px] font-extrabold">{{
-                            page.props.name
+                            page.props.pondok.shortName
                         }}</span>
                         <span class="text-xs text-muted-foreground">{{
                             isUstadz ? 'Aplikasi Ustadz' : 'Portal Wali Santri'

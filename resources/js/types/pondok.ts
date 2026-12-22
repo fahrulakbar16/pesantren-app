@@ -18,3 +18,12 @@ export type Paginated<T> = {
     current_page: number;
     last_page: number;
 };
+
+/** Identitas pondok yang dibagikan ke semua halaman. */
+export type PondokBrand = {
+    name: string;
+    shortName: string;
+    tagline: string | null;
+    logoUrl: string | null;
+    city: string | null;
+};
