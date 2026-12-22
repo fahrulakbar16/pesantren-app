@@ -7,6 +7,7 @@ use App\Enums\TopupStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Finance\TopupController;
 use App\Models\AttendanceRecord;
+use App\Models\Guardian;
 use App\Models\PocketMoneyTopup;
 use App\Models\PocketMoneyTransaction;
 use App\Models\PondokProfile;
@@ -39,6 +40,38 @@ class PortalController extends Controller
             'news' => $request->user()->notifications()->limit(4)->get()
                 ->map(fn (DatabaseNotification $n) => $this->newsItem($n)),
             'isSampleData' => true,
+        ]);
+    }
+
+    /**
+     * Profil wali = biodata santri (anak-anaknya) + data wali.
+     */
+    public function profile(Request $request): Response
+    {
+        $guardian = $request->user()->guardian;
+
+        return Inertia::render('wali/Profile', [
+            'children' => $this->children($request)->map(fn (Student $s) => [
+                'id' => $s->id,
+                'name' => $s->name,
+                'photo_url' => $s->photo_url,
+                'nis' => $s->nis,
+                'nisn' => $s->nisn,
+                'gender' => $s->gender->studentLabel(),
+                'birth' => collect([$s->birth_place, $s->birth_date?->translatedFormat('j F Y')])->filter()->implode(', ') ?: null,
+                'address' => $s->address,
+                'classroom' => $s->classroom?->name,
+                'room' => $s->room?->name,
+                'entry_date' => $s->entry_date?->translatedFormat('j F Y'),
+                'status' => $s->status->label(),
+            ])->values(),
+            'guardian' => $guardian ? [
+                'name' => $guardian->name,
+                'relationship' => Guardian::RELATIONSHIPS[$guardian->relationship] ?? $guardian->relationship,
+                'phone' => $guardian->phone,
+                'address' => $guardian->address,
+            ] : null,
+            'username' => $request->user()->username,
         ]);
     }
 

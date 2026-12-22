@@ -119,6 +119,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('keuangan/top-up', [PortalController::class, 'topupForm'])->name('topup');
         Route::get('keuangan/riwayat', [PortalController::class, 'financeHistory'])->name('finance-history');
         Route::get('kabar', [PortalController::class, 'notifications'])->name('notifications');
+        Route::get('profil', [PortalController::class, 'profile'])->name('profile');
         Route::post('keuangan/top-up', [PortalController::class, 'storeTopup'])->name('topups.store');
     });
 });

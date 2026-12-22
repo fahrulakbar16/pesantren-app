@@ -107,3 +107,18 @@ test('wali finance page is available', function () {
     $this->get(route('wali.diniyah'))
         ->assertInertia(fn (Assert $page) => $page->where('student', null));
 });
+
+test('wali profile shows their children biodata', function () {
+    $user = User::factory()->guardian()->create();
+    $child = Student::factory()->create();
+    $child->guardian->user()->associate($user)->save();
+
+    $this->actingAs($user)->get(route('wali.profile'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('wali/Profile')
+            ->has('children', 1)
+            ->where('children.0.nis', $child->nis)
+            ->where('guardian.name', $child->guardian->name)
+        );
+});

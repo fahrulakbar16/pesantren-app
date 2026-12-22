@@ -8,7 +8,12 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { logout } from '@/routes';
 import { edit as profile } from '@/routes/profile';
 import { home as ustadzHome } from '@/routes/ustadz';
-import { diniyah, finance, home as waliHome } from '@/routes/wali';
+import {
+    diniyah,
+    finance,
+    home as waliHome,
+    profile as waliProfile,
+} from '@/routes/wali';
 
 /**
  * Tata letak aplikasi ustadz & wali santri: ramah HP (navigasi bawah),
@@ -50,9 +55,10 @@ const nav = computed(() => [
           ]),
     {
         title: 'Profil',
-        href: profile(),
+        // Wali: profil santri; ustadz: pengaturan akun.
+        href: isUstadz.value ? profile() : waliProfile(),
         icon: UserRound,
-        active: startsWith('/settings'),
+        active: startsWith('/settings') || startsWith(waliProfile.url()),
     },
 ]);
 
