@@ -37,7 +37,8 @@ main() {
     echo "==> Migrasi dan cache"
     "$php" artisan package:discover --ansi
     "$php" artisan migrate --force
-    [ -L public/storage ] || "$php" artisan storage:link || echo "Peringatan: storage:link gagal." >&2
+    # Bukan `artisan storage:link`: symlink()/exec() PHP dimatikan di hosting.
+    [ -L public/storage ] || ln -s ../storage/app/public public/storage
     "$php" artisan optimize
 
     echo "==> Selesai: $(git log -1 --format='%h %s')"

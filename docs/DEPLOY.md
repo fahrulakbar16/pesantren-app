@@ -143,7 +143,7 @@ echo "Superadmin dibuat: ".$u->username;'
     cd ~/pesantren.hervatech.id && ./deploy.sh
     ```
 
-`deploy.sh` akan mengaktifkan mode perawatan, menjalankan `git pull`, `php artisan migrate --force`, `storage:link` (bila belum ada), dan `php artisan optimize`, lalu menonaktifkan mode perawatan lagi.
+`deploy.sh` akan mengaktifkan mode perawatan, menjalankan `git pull`, `php artisan migrate --force`, symlink `public/storage` (bila belum ada), dan `php artisan optimize`, lalu menonaktifkan mode perawatan lagi.
 
 > `--force` pada `migrate` hanya melewati pertanyaan "yakin menjalankan di production?". Perintah ini tidak menghapus data.
 
