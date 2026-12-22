@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowDownLeft, ArrowUpRight, Plus } from '@lucide/vue';
+import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import TopupForm from '@/components/finance/TopupForm.vue';
+import WaliHistoryList from '@/components/finance/WaliHistoryList.vue';
+import WaliTopupList from '@/components/finance/WaliTopupList.vue';
 import PortalHeader from '@/components/PortalHeader.vue';
 import {
     Dialog,
@@ -11,10 +13,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { formatDate } from '@/lib/date';
-import { dateTime, rupiah } from '@/lib/format';
-import { topup as topupPage } from '@/routes/wali';
-import { topupBadge } from '@/types';
+import { rupiah } from '@/lib/format';
+import { financeHistory, topup as topupPage } from '@/routes/wali';
 import type { PocketHistory, Topup } from '@/types';
 
 const props = defineProps<{
@@ -27,6 +27,7 @@ const props = defineProps<{
     topups: Topup[];
     history: PocketHistory[];
     bankAccount: { bank: string; number: string; holder: string } | null;
+    totals: { topups: number; history: number };
 }>();
 
 const multiple = computed(() => props.children.length > 1);
@@ -106,48 +107,31 @@ function openTopup(event: MouseEvent, studentId: number) {
                     v-if="topups.length"
                     class="rounded-2xl border bg-card p-4 md:p-5"
                 >
-                    <h2 class="mb-3 text-[15px] font-bold">Pengajuan top up</h2>
-                    <ul class="divide-y">
-                        <li
-                            v-for="t in topups"
-                            :key="t.id"
-                            class="flex items-start justify-between gap-3 py-3"
+                    <div class="mb-1 flex items-center justify-between gap-2">
+                        <h2 class="text-[15px] font-bold">Pengajuan top up</h2>
+                        <Link
+                            v-if="totals.topups > 3"
+                            :href="financeHistory({ query: { tab: 'topup' } })"
+                            class="flex min-h-11 items-center rounded-[10px] px-2 text-[13px] font-semibold text-primary hover:bg-accent"
+                            >Lihat semua ({{ totals.topups }})</Link
                         >
-                            <div class="min-w-0">
-                                <p class="font-bold tabular-nums">
-                                    {{ rupiah(t.amount) }}
-                                    <span
-                                        v-if="multiple"
-                                        class="font-normal text-muted-foreground"
-                                        >· {{ t.student }}</span
-                                    >
-                                </p>
-                                <p class="text-xs text-muted-foreground">
-                                    Transfer
-                                    {{ formatDate(t.transferDate) }} a.n.
-                                    {{ t.senderName }}
-                                </p>
-                                <p
-                                    v-if="t.rejectionReason"
-                                    class="mt-1 text-xs text-destructive"
-                                >
-                                    Ditolak: {{ t.rejectionReason }}
-                                </p>
-                            </div>
-                            <span
-                                class="flex-none rounded-full px-2.5 py-1 text-xs font-semibold"
-                                :class="topupBadge[t.status]"
-                                >{{ t.statusLabel }}</span
-                            >
-                        </li>
-                    </ul>
+                    </div>
+                    <WaliTopupList :topups="topups" :multiple="multiple" />
                 </section>
 
                 <!-- Riwayat -->
                 <section class="rounded-2xl border bg-card p-4 md:p-5">
-                    <h2 class="mb-1 text-[15px] font-bold">
-                        Riwayat uang saku
-                    </h2>
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-[15px] font-bold">Riwayat uang saku</h2>
+                        <Link
+                            v-if="totals.history > 5"
+                            :href="
+                                financeHistory({ query: { tab: 'transaksi' } })
+                            "
+                            class="flex min-h-11 items-center rounded-[10px] px-2 text-[13px] font-semibold text-primary hover:bg-accent"
+                            >Lihat semua ({{ totals.history }})</Link
+                        >
+                    </div>
                     <p class="mb-3 text-xs text-muted-foreground">
                         Uang masuk dari top up dan setiap pengambilan oleh
                         santri.
@@ -158,61 +142,7 @@ function openTopup(event: MouseEvent, studentId: number) {
                     >
                         Belum ada transaksi.
                     </p>
-                    <ul class="divide-y">
-                        <li
-                            v-for="h in history"
-                            :key="h.id"
-                            class="flex items-center gap-3 py-3"
-                        >
-                            <span
-                                class="flex size-10 flex-none items-center justify-center rounded-xl"
-                                :class="
-                                    h.type === 'masuk'
-                                        ? 'bg-success-soft text-primary'
-                                        : 'bg-danger-soft text-destructive'
-                                "
-                            >
-                                <component
-                                    :is="
-                                        h.type === 'masuk'
-                                            ? ArrowDownLeft
-                                            : ArrowUpRight
-                                    "
-                                    class="size-5"
-                                    aria-hidden="true"
-                                />
-                            </span>
-                            <div class="min-w-0 flex-1">
-                                <p class="truncate text-sm font-semibold">
-                                    {{ h.description ?? h.typeLabel }}
-                                </p>
-                                <p class="text-xs text-muted-foreground">
-                                    {{ dateTime(h.at) }}
-                                    <template v-if="multiple && h.student">
-                                        · {{ h.student }}</template
-                                    >
-                                </p>
-                            </div>
-                            <div class="flex-none text-right">
-                                <p
-                                    class="text-sm font-bold tabular-nums"
-                                    :class="
-                                        h.type === 'masuk'
-                                            ? 'text-primary'
-                                            : 'text-destructive'
-                                    "
-                                >
-                                    {{ h.type === 'masuk' ? '+' : '−'
-                                    }}{{ rupiah(h.amount) }}
-                                </p>
-                                <p
-                                    class="text-[11px] text-muted-foreground tabular-nums"
-                                >
-                                    Saldo {{ rupiah(h.balanceAfter) }}
-                                </p>
-                            </div>
-                        </li>
-                    </ul>
+                    <WaliHistoryList :history="history" :multiple="multiple" />
                 </section>
             </div>
         </div>

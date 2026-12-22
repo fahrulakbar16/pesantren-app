@@ -221,3 +221,34 @@ test('wali gets a notification when a top up is approved or rejected', function 
         ->assertInertia(fn (Assert $page) => $page->component('wali/Notifications')->has('notifications.data', 2));
     expect($wali->fresh()->unreadNotifications()->count())->toBe(0);
 });
+
+test('finance page shows a summary and the history page paginates', function () {
+    [$wali, $student] = waliWithChild();
+    $ledger = app(PocketMoneyLedger::class);
+    $ledger->deposit($student, 1_000_000, 'Saldo awal', null);
+    foreach (range(1, 24) as $i) {
+        $ledger->withdraw($student, 1_000, "Jajan {$i}", null);
+    }
+
+    $this->actingAs($wali)->get(route('wali.finance'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('history', 5)
+            ->where('totals.history', 25)
+        );
+
+    $this->get(route('wali.finance-history', ['page' => 2]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('wali/FinanceHistory')
+            ->where('tab', 'transaksi')
+            ->has('items.data', 5)
+            ->where('items.total', 25)
+        );
+
+    $this->get(route('wali.finance-history', ['tab' => 'topup']))
+        ->assertInertia(fn (Assert $page) => $page->where('tab', 'topup')->where('items.total', 0));
+
+    // Anak orang lain tidak bisa dipilih: filter diabaikan.
+    $other = Student::factory()->create();
+    $this->get(route('wali.finance-history', ['santri' => $other->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('santri', null)->where('items.total', 25));
+});

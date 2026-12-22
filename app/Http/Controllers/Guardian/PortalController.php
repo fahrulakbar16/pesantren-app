@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Guardian;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\TopupStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Finance\TopupController;
 use App\Models\AttendanceRecord;
@@ -11,6 +12,7 @@ use App\Models\PocketMoneyTransaction;
 use App\Models\PondokProfile;
 use App\Models\Recitation;
 use App\Models\Student;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -173,22 +175,64 @@ class PortalController extends Controller
                 'classroom' => $s->classroom?->name,
                 'balance' => $s->pocket_balance,
             ])->values(),
-            'topups' => PocketMoneyTopup::query()
-                ->with('student:id,name,nis')
-                ->whereIn('student_id', $ids)
+            // Ringkasan saja; daftar lengkap di halaman riwayat.
+            'topups' => $this->topupQuery($ids)
+                ->orderByRaw('case when status = ? then 0 else 1 end', [TopupStatus::Pending->value])
                 ->latest()
-                ->limit(10)
+                ->limit(3)
                 ->get()
                 ->map(fn (PocketMoneyTopup $t) => TopupController::row($t)),
-            'history' => PocketMoneyTransaction::query()
-                ->with('student:id,name')
-                ->whereIn('student_id', $ids)
-                ->latest('id')
-                ->limit(30)
-                ->get()
+            'history' => $this->historyQuery($ids)->limit(5)->get()
                 ->map(fn (PocketMoneyTransaction $t) => [...$t->toHistory(), 'student' => $t->student->name]),
+            'totals' => [
+                'topups' => $this->topupQuery($ids)->count(),
+                'history' => $this->historyQuery($ids)->count(),
+            ],
             'bankAccount' => PondokProfile::current()->bankAccount(),
         ]);
+    }
+
+    /**
+     * Riwayat lengkap uang saku: tab transaksi atau pengajuan top up,
+     * bisa disaring per anak, 20 per halaman.
+     */
+    public function financeHistory(Request $request): Response
+    {
+        $children = $this->children($request);
+        $tab = $request->string('tab')->toString() === 'topup' ? 'topup' : 'transaksi';
+        $santri = $children->firstWhere('id', $request->integer('santri'));
+        $ids = $santri ? collect([$santri->id]) : $children->pluck('id');
+
+        $items = $tab === 'topup'
+            ? $this->topupQuery($ids)->latest()->paginate(20)->withQueryString()
+                ->through(fn (PocketMoneyTopup $t) => TopupController::row($t))
+            : $this->historyQuery($ids)->paginate(20)->withQueryString()
+                ->through(fn (PocketMoneyTransaction $t) => [...$t->toHistory(), 'student' => $t->student->name]);
+
+        return Inertia::render('wali/FinanceHistory', [
+            'tab' => $tab,
+            'items' => $items,
+            'children' => $children->map(fn (Student $s) => ['id' => $s->id, 'name' => $s->name])->values(),
+            'santri' => $santri?->id,
+        ]);
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, int>  $ids
+     * @return Builder<PocketMoneyTopup>
+     */
+    private function topupQuery(\Illuminate\Support\Collection $ids): Builder
+    {
+        return PocketMoneyTopup::query()->with('student:id,name,nis')->whereIn('student_id', $ids);
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, int>  $ids
+     * @return Builder<PocketMoneyTransaction>
+     */
+    private function historyQuery(\Illuminate\Support\Collection $ids): Builder
+    {
+        return PocketMoneyTransaction::query()->with('student:id,name')->whereIn('student_id', $ids)->latest('id');
     }
 
     /**
