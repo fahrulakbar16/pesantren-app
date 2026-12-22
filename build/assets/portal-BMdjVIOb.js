@@ -1,0 +1,1 @@
+var e={lancar:`bg-success-soft text-primary`,kurang_lancar:`bg-warning text-warning-foreground`,ulang:`bg-danger-soft text-destructive`};export{e as t};

@@ -1,0 +1,1 @@
+var e={menunggu:`bg-warning text-warning-foreground`,diterima:`bg-success-soft text-primary`,ditolak:`bg-danger-soft text-destructive`},t={success:`bg-primary`,danger:`bg-destructive`,warning:`bg-amber-600`};export{e as n,t};

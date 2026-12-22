@@ -1,0 +1,160 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans:
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-danger-soft: var(--danger-soft);
+    --color-success-soft: var(--success-soft);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+    /* Tema "Sistem Informasi Pesantren": hijau pondok + krem */
+    --background: #f6f5ef;
+    --foreground: #1c2420;
+    --card: #ffffff;
+    --card-foreground: #1c2420;
+    --popover: #ffffff;
+    --popover-foreground: #1c2420;
+    --primary: #1e5b43;
+    --primary-foreground: #ffffff;
+    --secondary: #f1f0ea;
+    --secondary-foreground: #1c2420;
+    --muted: #f1f0ea;
+    --muted-foreground: #5b6660;
+    --accent: #ecebe3;
+    --accent-foreground: #1c2420;
+    --destructive: #b42318;
+    --destructive-foreground: #b42318;
+    --border: #e6e4da;
+    --input: #e6e4da;
+    --ring: #1e5b43;
+    --chart-1: #1e5b43;
+    --chart-2: #b9d3c6;
+    --chart-3: #7a5a12;
+    --chart-4: #b42318;
+    --chart-5: #3c4742;
+    --radius: 0.625rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #3c4742;
+    --sidebar-primary: #1e5b43;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e3eee8;
+    --sidebar-accent-foreground: #1e5b43;
+    --sidebar-border: #e6e4da;
+    --sidebar-ring: #1e5b43;
+
+    /* Warna status (badge, kartu "Perlu tindakan") */
+    --warning: #fbf1dc;
+    --warning-foreground: #7a5a12;
+    --danger-soft: #fdecea;
+    --success-soft: #e3eee8;
+}
+
+.dark {
+    --background: #0f1613;
+    --foreground: #eceee9;
+    --card: #161f1b;
+    --card-foreground: #eceee9;
+    --popover: #161f1b;
+    --popover-foreground: #eceee9;
+    --primary: #6fbf97;
+    --primary-foreground: #0f1613;
+    --secondary: #1f2a25;
+    --secondary-foreground: #eceee9;
+    --muted: #1f2a25;
+    --muted-foreground: #9aa6a0;
+    --accent: #22302a;
+    --accent-foreground: #eceee9;
+    --destructive: #f97066;
+    --destructive-foreground: #f97066;
+    --border: #26332d;
+    --input: #26332d;
+    --ring: #6fbf97;
+    --chart-1: #6fbf97;
+    --chart-2: #2f6b52;
+    --chart-3: #e0b252;
+    --chart-4: #f97066;
+    --chart-5: #9aa6a0;
+    --sidebar: #121a16;
+    --sidebar-foreground: #c9d1cc;
+    --sidebar-primary: #6fbf97;
+    --sidebar-primary-foreground: #0f1613;
+    --sidebar-accent: #1e3a2e;
+    --sidebar-accent-foreground: #b9d3c6;
+    --sidebar-border: #26332d;
+    --sidebar-ring: #6fbf97;
+
+    --warning: #3a2f14;
+    --warning-foreground: #e0b252;
+    --danger-soft: #3d1a17;
+    --success-soft: #1e3a2e;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+}

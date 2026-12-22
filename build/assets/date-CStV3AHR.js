@@ -1,0 +1,1 @@
+function e(e,t={day:`numeric`,month:`short`,year:`numeric`}){let[n,r,i]=e.split(`-`).map(Number);return new Date(n,(r??1)-1,i??1).toLocaleDateString(`id-ID`,t)}var t={weekday:`long`,day:`numeric`,month:`long`,year:`numeric`};export{t as n,e as t};

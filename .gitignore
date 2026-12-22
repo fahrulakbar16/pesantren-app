@@ -1,0 +1,12 @@
+# .gitignore untuk branch production (hasil build GitHub Actions).
+# vendor/ dan public/build/ SENGAJA ikut di-commit di branch ini.
+/.env
+/.env.backup
+/.env.production
+/composer.phar
+/node_modules
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+.DS_Store

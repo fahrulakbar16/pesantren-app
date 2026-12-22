@@ -1,0 +1,1 @@
+var e=new Intl.NumberFormat(`id-ID`,{style:`currency`,currency:`IDR`,maximumFractionDigits:0});function t(t){return e.format(t).replace(/ /g,` `)}function n(e){return new Date(e).toLocaleString(`id-ID`,{day:`numeric`,month:`short`,year:`numeric`,hour:`2-digit`,minute:`2-digit`})}export{t as n,n as t};

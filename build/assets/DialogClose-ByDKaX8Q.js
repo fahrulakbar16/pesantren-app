@@ -1,0 +1,1 @@
+import{A as e,B as t,U as n,et as r,h as i,x as a,yt as o}from"./runtime-dom.esm-bundler-BCg0bGSk.js";import{st as s}from"./app-WTF1_mkw.js";var c=a({__name:`DialogClose`,props:{asChild:{type:Boolean},as:{type:[String,Object,Function]}},setup(a){let c=a;return(a,l)=>(t(),i(o(s),e({"data-slot":`dialog-close`},c),{default:r(()=>[n(a.$slots,`default`)]),_:3},16))}});export{c as t};
