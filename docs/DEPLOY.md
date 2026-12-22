@@ -44,7 +44,7 @@ Lalu buka **cPanel › SSH Access › Manage SSH Keys › Import Key**:
 1. Tempel isi `~/.ssh/pesantren_deploy.pub`.
 2. Klik **Manage › Authorize**.
 
-Ambil *fingerprint* server untuk secret `SSH_KNOWN_HOSTS`. Host dan port SSH tertera di cPanel/email Rumahweb:
+Ambil _fingerprint_ server untuk secret `SSH_KNOWN_HOSTS`. Host dan port SSH tertera di cPanel/email Rumahweb:
 
 ```bash
 ssh-keyscan -p PORT_SSH NAMA_HOST
@@ -91,19 +91,19 @@ FILESYSTEM_DISK=local
 MAIL_MAILER=log
 ```
 
-> `QUEUE_CONNECTION=sync` dipakai karena shared hosting tidak menjalankan *queue worker*.
+> `QUEUE_CONNECTION=sync` dipakai karena shared hosting tidak menjalankan _queue worker_.
 
 ### 5. Arahkan domain ke folder `public`
 
 Document root domain harus mengarah ke `/home/USERNAME/pesantren-app/public`.
 
-- **Addon domain / subdomain:** buka **cPanel › Domains**, ubah *Document Root* menjadi `pesantren-app/public`.
+- **Addon domain / subdomain:** buka **cPanel › Domains**, ubah _Document Root_ menjadi `pesantren-app/public`.
 - **Domain utama** (document root terkunci di `public_html`): ganti `public_html` dengan symlink.
 
-  ```bash
-  mv ~/public_html ~/public_html.bak
-  ln -s ~/pesantren-app/public ~/public_html
-  ```
+    ```bash
+    mv ~/public_html ~/public_html.bak
+    ln -s ~/pesantren-app/public ~/public_html
+    ```
 
 ---
 
@@ -114,14 +114,14 @@ Buka repo **Settings › Environments › New environment**:
 1. Beri nama `production`.
 2. Tambahkan secrets berikut (bisa juga di **Settings › Secrets and variables › Actions**).
 
-| Secret | Contoh | Keterangan |
-|---|---|---|
-| `SSH_HOST` | `namaserver.rumahweb.com` | Host SSH dari cPanel/email Rumahweb |
-| `SSH_PORT` | `22` | Port SSH (bila kosong dipakai 22) |
-| `SSH_USER` | `usercpanel` | Username cPanel |
-| `SSH_PRIVATE_KEY` | isi `~/.ssh/pesantren_deploy` | Kunci **privat** deploy (seluruh isi file) |
-| `SSH_KNOWN_HOSTS` | hasil `ssh-keyscan` | Mencegah serangan *man-in-the-middle* |
-| `DEPLOY_PATH` | `/home/usercpanel/pesantren-app` | Folder aplikasi di server (tanpa `/` di akhir) |
+| Secret            | Contoh                           | Keterangan                                     |
+| ----------------- | -------------------------------- | ---------------------------------------------- |
+| `SSH_HOST`        | `namaserver.rumahweb.com`        | Host SSH dari cPanel/email Rumahweb            |
+| `SSH_PORT`        | `22`                             | Port SSH (bila kosong dipakai 22)              |
+| `SSH_USER`        | `usercpanel`                     | Username cPanel                                |
+| `SSH_PRIVATE_KEY` | isi `~/.ssh/pesantren_deploy`    | Kunci **privat** deploy (seluruh isi file)     |
+| `SSH_KNOWN_HOSTS` | hasil `ssh-keyscan`              | Mencegah serangan _man-in-the-middle_          |
+| `DEPLOY_PATH`     | `/home/usercpanel/pesantren-app` | Folder aplikasi di server (tanpa `/` di akhir) |
 
 Kalau perintah `php` di server bukan PHP 8.4, tambahkan **variable** (bukan secret) `PHP_BIN`, misalnya `/opt/cpanel/ea-php84/root/usr/bin/php` atau `/usr/local/bin/php84`. Cek dengan `php -v` di Terminal cPanel.
 
@@ -133,19 +133,19 @@ Kalau perintah `php` di server bukan PHP 8.4, tambahkan **variable** (bukan secr
 2. Pantau di tab **Actions › deploy**.
 3. Setelah sukses, buat akun superadmin pertama lewat Terminal cPanel (pendaftaran publik dimatikan):
 
-   ```bash
-   cd ~/pesantren-app
-   php artisan tinker --execute '
-   $u = App\Models\User::forceCreate([
-       "name" => "Admin Pondok",
-       "username" => "superadmin",
-       "email" => "admin@domain-anda.com",
-       "password" => bcrypt("GANTI-PASSWORD-INI"),
-       "role" => "superadmin",
-       "email_verified_at" => now(),
-   ]);
-   echo "Superadmin dibuat: ".$u->username;'
-   ```
+    ```bash
+    cd ~/pesantren-app
+    php artisan tinker --execute '
+    $u = App\Models\User::forceCreate([
+        "name" => "Admin Pondok",
+        "username" => "superadmin",
+        "email" => "admin@domain-anda.com",
+        "password" => bcrypt("GANTI-PASSWORD-INI"),
+        "role" => "superadmin",
+        "email_verified_at" => now(),
+    ]);
+    echo "Superadmin dibuat: ".$u->username;'
+    ```
 
 4. Login, lalu segera ganti password di **Pengaturan › Keamanan**.
 5. Isi **Pengaturan › Profil pondok**, termasuk rekening untuk top up uang saku.
@@ -156,11 +156,11 @@ Kalau perintah `php` di server bukan PHP 8.4, tambahkan **variable** (bukan secr
 
 ## Kalau deploy gagal
 
-| Gejala | Kemungkinan penyebab |
-|---|---|
-| `Permission denied (publickey)` | Kunci publik belum di-*Authorize* di cPanel, atau `SSH_PRIVATE_KEY` tidak lengkap |
-| `Host key verification failed` | `SSH_KNOWN_HOSTS` kosong atau salah host/port |
-| `rsync: command not found` | rsync tidak tersedia di server; hubungi support Rumahweb |
-| Error versi PHP / `composer` | Atur PHP 8.4 di Select PHP Version atau isi variable `PHP_BIN` |
-| Situs tertahan di "Sedang perawatan" | Jalankan `php artisan up` di folder aplikasi |
-| Error 500 setelah deploy | Lihat `storage/logs/laravel-*.log`, periksa `.env` (APP_KEY, DB_*) |
+| Gejala                               | Kemungkinan penyebab                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| `Permission denied (publickey)`      | Kunci publik belum di-_Authorize_ di cPanel, atau `SSH_PRIVATE_KEY` tidak lengkap |
+| `Host key verification failed`       | `SSH_KNOWN_HOSTS` kosong atau salah host/port                                     |
+| `rsync: command not found`           | rsync tidak tersedia di server; hubungi support Rumahweb                          |
+| Error versi PHP / `composer`         | Atur PHP 8.4 di Select PHP Version atau isi variable `PHP_BIN`                    |
+| Situs tertahan di "Sedang perawatan" | Jalankan `php artisan up` di folder aplikasi                                      |
+| Error 500 setelah deploy             | Lihat `storage/logs/laravel-*.log`, periksa `.env` (APP_KEY, DB_*)                |
