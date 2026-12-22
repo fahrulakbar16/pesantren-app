@@ -129,7 +129,9 @@ echo "Superadmin dibuat: ".$u->username;'
 1. Login, lalu segera ganti password di **Pengaturan › Keamanan**.
 2. Isi **Pengaturan › Profil pondok**, termasuk rekening untuk top up uang saku.
 
-> Jangan menjalankan `db:seed` di produksi: seeder berisi data contoh (santri palsu, akun `ustadz`/`wali` dengan password `password`).
+> **Situs demo:** `fakerphp/faker` sengaja dipasang sebagai dependensi produksi agar data contoh bisa dibuat dengan `php artisan migrate:fresh --seed --force` (menghapus semua data lalu mengisi santri, ustadz, wali, dan akun demo ber-password `password`).
+>
+> Untuk pondok sungguhan, **jangan** menjalankan seeder, dan pindahkan kembali `fakerphp/faker` ke `require-dev` di `composer.json`.
 
 ---
 
