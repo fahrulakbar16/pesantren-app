@@ -3,7 +3,7 @@
         'name' => 'laravel/vue-starter-kit',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => 'd211dfff0b8883499816ea57795593327d4eb5e8',
+        'reference' => '918f647325fb2e8b1e152ab7858801f8b1e5c399',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -451,7 +451,7 @@
         'laravel/vue-starter-kit' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => 'd211dfff0b8883499816ea57795593327d4eb5e8',
+            'reference' => '918f647325fb2e8b1e152ab7858801f8b1e5c399',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
