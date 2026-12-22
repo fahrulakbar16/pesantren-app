@@ -34,7 +34,7 @@ class TopupController extends Controller
                 ->where('sender_name', 'like', "%{$q}%")
                 ->orWhereHas('student', fn (Builder $s) => $s->search($q))))
             ->orderBy($status === TopupStatus::Pending ? 'created_at' : 'reviewed_at', $status === TopupStatus::Pending ? 'asc' : 'desc')
-            ->paginate(15)
+            ->paginate(20)
             ->withQueryString()
             ->through(fn (PocketMoneyTopup $t) => self::row($t));
 
