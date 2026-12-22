@@ -30,7 +30,8 @@ class PondokSeeder extends Seeder
             'starts_on' => '2026-07-01', 'ends_on' => '2026-12-31',
         ]);
 
-        $teachers = Staff::factory()->count(12)->create();
+        // Setiap ustadz punya akun login (ust.<angka NIP> / password).
+        $teachers = Staff::factory()->withAccount()->count(12)->create();
         Staff::factory()->employee()->count(5)->create();
 
         $classrooms = collect([
@@ -51,7 +52,9 @@ class PondokSeeder extends Seeder
             ]));
 
         foreach ([[Gender::Male, $maleRooms, 45], [Gender::Female, $femaleRooms, 39]] as [$gender, $rooms, $count]) {
+            // Setiap santri punya akun wali (wali.<angka NIS> / password).
             Student::factory()
+                ->withGuardianAccount()
                 ->count($count)
                 ->{$gender === Gender::Male ? 'male' : 'female'}()
                 ->sequence(fn ($seq) => [

@@ -12,10 +12,12 @@ use App\Models\Recitation;
 use App\Models\Staff;
 use App\Models\StudyCircle;
 use App\Models\User;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Seeder;
 
 /**
- * Data contoh pengajian, absen, setoran, serta akun demo:
+ * Data contoh pengajian, absen, setoran, serta akun demo (username mudah
+ * diingat untuk akun yang dibuat PondokSeeder):
  * - ustadz / password  → ustadz pengampu pengajian
  * - wali   / password  → wali dari salah satu santri
  */
@@ -42,10 +44,8 @@ class PengajianSeeder extends Seeder
             'name' => "Ta'limul Muta'allim", 'schedule' => "Ba'da Isya", 'staff_id' => $otherTeachers[1]->id ?? null,
         ]);
 
-        // Akun demo ustadz.
-        $teacher->user()->associate(
-            User::factory()->ustadz()->create(['name' => $teacher->name, 'username' => 'ustadz', 'email' => null])
-        )->save();
+        // Akun demo ustadz: akun pengampu diberi username yang mudah diingat.
+        $this->useDemoUsername($teacher->user()->getResults(), $teacher, 'ustadz', fn () => User::factory()->ustadz());
 
         // Riwayat absen 10 hari terakhir.
         $students = $kitab->participants()->pluck('id');
@@ -90,8 +90,25 @@ class PengajianSeeder extends Seeder
         $guardian = Guardian::query()
             ->whereKey($kitab->participants()->whereNotNull('guardian_id')->value('guardian_id'))
             ->firstOrFail();
-        $guardian->user()->associate(
-            User::factory()->guardian()->create(['name' => $guardian->name, 'username' => 'wali', 'email' => null])
+        $this->useDemoUsername($guardian->user()->getResults(), $guardian, 'wali', fn () => User::factory()->guardian());
+    }
+
+    /**
+     * Ganti username akun yang sudah ada menjadi username demo; bila belum
+     * punya akun, buatkan.
+     *
+     * @param  callable(): UserFactory  $factory
+     */
+    private function useDemoUsername(?User $account, Staff|Guardian $owner, string $username, callable $factory): void
+    {
+        if ($account) {
+            $account->update(['username' => $username]);
+
+            return;
+        }
+
+        $owner->user()->associate(
+            $factory()->create(['name' => $owner->name, 'username' => $username, 'email' => null])
         )->save();
     }
 }
