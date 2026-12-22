@@ -6,8 +6,9 @@ defineProps<{
 </script>
 
 <template>
+    <!-- Container query: dua kolom hanya bila kartunya cukup lebar. -->
     <section
-        class="grid gap-6 rounded-2xl border bg-card p-6 lg:grid-cols-[240px_1fr]"
+        class="@container grid gap-6 rounded-2xl border bg-card p-6 @3xl:grid-cols-[220px_1fr]"
     >
         <div>
             <h2 class="text-[17px] font-bold">{{ title }}</h2>
